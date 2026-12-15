@@ -1,9 +1,18 @@
+
 # DealMind - Pixel Pioneers
-AI Sales Agent that never forgets using Hindsight.
+### AI Sales Agent that Never Forgets
 
-Problem: Sales reps forget past objections, pricing talks, competitor mentions.
-Solution: Agent remembers full deal history using Hindsight memory and gives smart brief before every call.
+**Problem:** Sales people forget past calls, so they lose deals.
 
-Tech: Hindsight Cloud + Groq + Python + Band AI
-Team: Pixel Pioneers
-Hackathon: HackwithHyderabad 4.0 - Microsoft Office, Hyderabad
+**Solution:** DealMind remembers every customer conversation using Hindsight Memory + Groq LLM, and gives a brief before every call.
+
+**How it Works:**
+1. Sales call data -> Saved in Hindsight Memory Bank
+2. Before next call -> Agent fetches past memory
+3. Groq LLM -> Creates smart brief with objections + next step
+
+**Demo:**
+Run `main.py` in Google Colab to see Agent Brief for Ravi & Priya.
+
+**Tech:** Python, Hindsight, Groq
+**Team:** Pixel Pioneers
