@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DealMind - AI Sales Agent That Never Forgets</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0a1628;color:white}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:20px 40px}
+.logo{font-size:24px;font-weight:bold}
+.logo span{color:#3b82f6}
+.btn{background:#3b82f6;color:white;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:bold}
+.btn2{background:white;color:#0a1628;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:bold;margin-left:10px}
+.hero{text-align:center;padding:60px 20px}
+.hero h1{font-size:48px;line-height:1.2}
+.hero h1 span{color:#3b82f6}
+.hero p{color:#cbd5e1;margin:20px auto;max-width:600px;font-size:18px;line-height:1.6}
+.cards{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;padding:20px}
+.card{background:#13233f;padding:25px;border-radius:12px;width:300px}
+.card h3{margin-bottom:10px;color:#60a5fa}
+.card p{color:#cbd5e1;line-height:1.6;font-size:15px}
+.compare{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;padding:20px}
+.box{background:white;color:#0a1628;padding:25px;border-radius:12px;width:380px}
+.box h3{margin-bottom:12px}
+.box ul{line-height:1.8;padding-left:18px}
+.box.bad{border-top:5px solid #ef4444}
+.box.good{border-top:5px solid #22c55e}
+.section{text-align:center;padding:40px 20px}
+.section h2{margin-bottom:15px}
+.section p{color:#cbd5e1;line-height:1.7;max-width:700px;margin:auto}
+.footer{text-align:center;padding:30px;color:#94a3b8;font-size:14px}
+@media(max-width:600px){.hero h1{font-size:32px}.nav{padding:15px}}
+</style>
+</head>
+<body>
+
+<div class="nav">
+<div class="logo">🧠 DEAL<span>MIND</span></div>
+<a class="btn" href="https://github.com/Saikrish0204/pixel-pioneers-Dealmind" target="_blank">View Code</a>
+</div>
+
+<div class="hero">
+<h1>AI Sales Agent That<br><span>Never Forgets</span></h1>
+<p>Normal AI forgets everything after every chat. DealMind remembers past customer meetings, objections, promises and uses them to give specific meeting briefs.</p>
+<br>
+<a class="btn" href="https://github.com/Saikrish0204/pixel-pioneers-Dealmind" target="_blank">🚀 Try Working Demo - See README</a>
+<a class="btn2" href="https://github.com/Saikrish0204/pixel-pioneers-Dealmind/blob/main/main.py" target="_blank">View main.py</a>
+</div>
+
+<div class="cards">
+<div class="card"><h3>🧠 Remembers</h3><p>Saves every customer meeting, objection, and promise as a memory using Hindsight.</p></div>
+<div class="card"><h3>🔍 Recalls</h3><p>Before a new meeting, it recalls only the relevant past memories for that customer.</p></div>
+<div class="card"><h3>📋 Briefs</h3><p>Generates a specific meeting brief using ONLY recalled memories. No hallucination.</p></div>
+</div>
+
+<div class="section"><h2>Without Memory vs With DealMind</h2></div>
+
+<div class="compare">
+<div class="box bad">
+<h3>❌ Without Memory (Normal AI)</h3>
+<ul>
+<li>Gives generic advice</li>
+<li>Forgets budget and objections</li>
+<li>Forgets promises</li>
+<li>Invents facts</li>
+</ul>
+</div>
+<div class="box good">
+<h3>✅ With DealMind Memory</h3>
+<ul>
+<li>Gives specific advice</li>
+<li>Remembers: Budget is 5 Lakhs only</li>
+<li>Remembers: Ravi promised to decide by 20 Dec 2026</li>
+<li>Uses only real past facts</li>
+</ul>
+</div>
+</div>
+
+<div class="section">
+<h2>Demo Story - Cross-Deal Intelligence</h2>
+<p><b>Ravi (Lost):</b> Lost due to pricing objection.<br>
+<b>Priya (Won):</b> Won after free onboarding + training.<br>
+<b>Amit (Current):</b> Facing same pricing objection as Ravi.<br><br>
+DealMind recalls Ravi + Priya memories and suggests evidence-based next steps for Amit.</p>
+</div>
+
+<div class="section">
+<h2>Tech Stack</h2>
+<p>Python &nbsp;•&nbsp; Hindsight - Long-term Memory &nbsp;•&nbsp; Groq - openai/gpt-oss-20b &nbsp;•&nbsp; SQLite</p>
+<br><br>
+<a class="btn" href="https://github.com/Saikrish0204/pixel-pioneers-Dealmind" target="_blank">View on GitHub</a>
+</div>
+
+<div class="footer">Built by V. Sai Krishna • Pixel Pioneers • DealMind © 2026</div>
+
+</body>
+</html>
