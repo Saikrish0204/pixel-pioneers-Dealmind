@@ -131,40 +131,7 @@
 </div>
 
 
-<script>
-
-function analyzeDeal() {
-
-    const customer =
-        document.getElementById("customer").value;
-
-    const company =
-        document.getElementById("company").value;
-
-    const details =
-        document.getElementById("details").value;
-
-    const result =
-        document.getElementById("result");
-
-    if (!customer || !company || !details) {
-
-        alert("Please complete all fields.");
-
-        return;
-    }
-
-    result.style.display = "block";
-
-    result.innerHTML =
-        "Customer: " + customer +
-        "\nCompany: " + company +
-        "\n\nDeal information received!" +
-        "\n\nBackend AI connection is the next development step.";
-
-}
-
-</script>
+<script src="script.js"></script>
 
 </body>
 </html>
