@@ -1,139 +1,96 @@
+"""
+DEALMIND V2-V6 API
+FastAPI backend for customer memory, deal intelligence, meetings,
+business insights and dashboard analytics.
+
+Uses the existing main.py helpers and existing SQLite database.
+"""
+
+import os
+import sqlite3
+import uuid
+from datetime import datetime
+from typing import Optional
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import Optional
-import sqlite3
-import os
+from pydantic import BaseModel, Field
+
+import main
 
 app = FastAPI(
     title="DEALMIND API",
-    description="AI Deal Intelligence Platform",
-    version="2.1"
+    description="AI-powered Deal Intelligence and Customer Memory Platform",
+    version="6.0.0"
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://saikrish0204.github.io"],
+    allow_origins=[
+        "https://saikrish0204.github.io",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500"
+    ],
+    allow_credentials=False,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
-DB_NAME = "dealmind.db"
+_groq_client = None
+_hindsight_client = None
 
 
-def get_db():
-    conn = sqlite3.connect(DB_NAME)
+# --------------------------------------------------
+# DATABASE
+# --------------------------------------------------
+
+def db_connection():
+    conn = sqlite3.connect(main.DB_NAME)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def initialize_database():
-    with get_db() as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS customers (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT,
-                company TEXT
-            )
-        """)
+    main.initialize_database()
 
-        columns = [
-            row["name"]
-            for row in conn.execute(
-                "PRAGMA table_info(customers)"
-            ).fetchall()
-        ]
+    conn = db_connection()
+    cursor = conn.cursor()
 
-        if "email" not in columns:
-            conn.execute(
-                "ALTER TABLE customers ADD COLUMN email TEXT"
-            )
+    customer_columns = {
+        row["name"] for row in cursor.execute(
+            "PRAGMA table_info(customers)"
+        ).fetchall()
+    }
 
-        if "notes" not in columns:
-            conn.execute(
-                "ALTER TABLE customers ADD COLUMN notes TEXT"
-            )
+    if "email" not in customer_columns:
+        cursor.execute("ALTER TABLE customers ADD COLUMN email TEXT DEFAULT ''")
 
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS deals (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                customer_id INTEGER,
-                title TEXT,
-                value INTEGER,
-                status TEXT,
-                objection TEXT,
-                strategy TEXT
-            )
-        """)
+    if "notes" not in customer_columns:
+        cursor.execute("ALTER TABLE customers ADD COLUMN notes TEXT DEFAULT ''")
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS interactions (
+            interaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            customer_id TEXT,
+            message TEXT,
+            created_at TEXT,
+            FOREIGN KEY(customer_id) REFERENCES customers(customer_id)
+        )
+    """)
+
+    conn.commit()
+    conn.close()
 
 
 initialize_database()
 
 
-class CustomerInput(BaseModel):
-    name: str
-    company: Optional[str] = ""
-    email: Optional[str] = ""
-    notes: Optional[str] = ""
+# --------------------------------------------------
+# AI CLIENTS
+# --------------------------------------------------
 
+def get_groq():
+    global _groq_client
 
-@app.get("/")
-def home():
-    return {
-        "project": "DEALMIND",
-        "version": "2.1",
-        "message": "API is running"
-    }
-
-
-@app.get("/health")
-def health():
-    return {"status": "online"}
-
-
-@app.get("/api/status")
-def status():
-    return {
-        "backend": "connected",
-        "database": "initialized",
-        "groq": "configured" if os.getenv("GROQ_API_KEY") else "missing",
-        "hindsight": "configured" if os.getenv("HINDSIGHT_API_KEY") else "missing"
-    }
-
-
-@app.get("/api/customers")
-def get_customers():
-    with get_db() as conn:
-        rows = conn.execute("""
-            SELECT id, name, company, email, notes
-            FROM customers
-            ORDER BY id DESC
-        """).fetchall()
-
-    return [dict(row) for row in rows]
-
-
-@app.post("/api/customers")
-def add_customer(customer: CustomerInput):
-    if not customer.name.strip():
-        raise HTTPException(400, "Customer name is required")
-
-    with get_db() as conn:
-        cursor = conn.execute("""
-            INSERT INTO customers
-            (name, company, email, notes)
-            VALUES (?, ?, ?, ?)
-        """, (
-            customer.name.strip(),
-            customer.company or "",
-            customer.email or "",
-            customer.notes or ""
-        ))
-
-        customer_id = cursor.lastrowid
-
-    return {
-        "success": True,
-        "customer_id": customer_id,
-        "message": "Customer saved successfully"
-    }
+    api_key = os.getenv("GROQ_API_KEY") or main.GROQ_API_KEY
+    if not api_key:
