@@ -1,0 +1,48 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from datetime import datetime
+
+app = FastAPI(
+    title="DEALMIND API",
+    description="AI-powered Deal Intelligence Platform",
+    version="2.0.0"
+)
+
+# Website connection permissions
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://saikrish0204.github.io"
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Content-Type", "Authorization"],
+)
+
+
+@app.get("/")
+def home():
+    return {
+        "project": "DEALMIND",
+        "version": "2.0",
+        "message": "Welcome to DEALMIND API"
+    }
+
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "online",
+        "project": "DEALMIND",
+        "timestamp": datetime.now().isoformat()
+    }
+
+
+@app.get("/api/status")
+def system_status():
+    return {
+        "backend": "connected",
+        "groq": "not_configured",
+        "hindsight": "not_configured",
+        "database": "not_configured"
+    }
