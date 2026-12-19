@@ -1,9 +1,3 @@
-"""
-DEALMIND V2-V6 API
-FastAPI backend for customer memory, deal intelligence, meetings,
-business insights and dashboard analytics.
-"""
-
 import os
 import sqlite3
 import uuid
@@ -12,14 +6,19 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 import main
 
+
+# ==========================================
+# 1. APPLICATION CONFIGURATION
+# ==========================================
+
 app = FastAPI(
-    title="DEALMIND API",
-    description="AI-powered Deal Intelligence and Customer Memory Platform",
-    version="6.0.0"
+    title="DEALMIND AI Deal Intelligence",
+    description="AI-powered customer memory and deal intelligence",
+    version="6.0"
 )
 
 app.add_middleware(
@@ -31,366 +30,391 @@ app.add_middleware(
     ],
     allow_credentials=False,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*"]
 )
 
-_groq_client = None
-_hindsight_client = None
 
+# ==========================================
+# 2. DATABASE
+# Uses the SAME database schema as main.py
+# ==========================================
 
-# DATABASE
-
-def db_connection():
+def get_db():
     conn = sqlite3.connect(main.DB_NAME)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def initialize_database():
+
     main.initialize_database()
 
-    conn = db_connection()
-    cursor = conn.cursor()
+    with get_db() as conn:
 
-    customer_columns = {
-        row["name"] for row in cursor.execute(
-            "PRAGMA table_info(customers)"
-        ).fetchall()
-    }
+        customer_columns = [
+            row["name"]
+            for row in conn.execute(
+                "PRAGMA table_info(customers)"
+            ).fetchall()
+        ]
 
-    if "email" not in customer_columns:
-        cursor.execute(
-            "ALTER TABLE customers ADD COLUMN email TEXT DEFAULT ''"
-        )
+        if "email" not in customer_columns:
+            conn.execute(
+                "ALTER TABLE customers ADD COLUMN email TEXT"
+            )
 
-    if "notes" not in customer_columns:
-        cursor.execute(
-            "ALTER TABLE customers ADD COLUMN notes TEXT DEFAULT ''"
-        )
+        if "notes" not in customer_columns:
+            conn.execute(
+                "ALTER TABLE customers ADD COLUMN notes TEXT"
+            )
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS interactions (
-            interaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer_id TEXT,
-            message TEXT,
-            created_at TEXT,
-            FOREIGN KEY(customer_id) REFERENCES customers(customer_id)
-        )
-    """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS insight_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                content TEXT,
+                created_at TEXT
+            )
+        """)
 
-    conn.commit()
-    conn.close()
+        conn.commit()
 
 
 initialize_database()
 
 
-# AI CLIENTS
+# ==========================================
+# 3. AI CLIENTS
+# ==========================================
 
 def get_groq():
-    global _groq_client
 
-    api_key = os.getenv("GROQ_API_KEY") or main.GROQ_API_KEY
+    key = os.getenv("GROQ_API_KEY")
 
-    if not api_key:
-        raise HTTPException(
-            status_code=503,
-            detail="Groq is not configured. Add GROQ_API_KEY in Render."
-        )
+    if not key:
+        return None
 
-    if _groq_client is None:
-        _groq_client = main.Groq(api_key=api_key)
-
-    return _groq_client
+    return main.Groq(api_key=key)
 
 
 def get_hindsight():
-    global _hindsight_client
 
-    api_key = os.getenv("HINDSIGHT_API_KEY") or main.HINDSIGHT_API_KEY
+    key = os.getenv("HINDSIGHT_API_KEY")
 
-    if not api_key:
+    if not key:
         return None
 
-    if _hindsight_client is None:
-        _hindsight_client = main.Hindsight(
-            base_url=os.getenv(
-                "HINDSIGHT_BASE_URL",
-                main.HINDSIGHT_BASE_URL
-            ),
-            api_key=api_key
-        )
-
-    return _hindsight_client
-
-
-def ask_ai(prompt, memory=""):
-    client = get_groq()
-    return main.generate_ai_response(
-        client,
-        prompt,
-        memory or ""
+    return main.Hindsight(
+        base_url=main.HINDSIGHT_BASE_URL,
+        api_key=key
     )
 
 
-# REQUEST MODELS
+def generate_ai(prompt, memory=""):
 
-class CustomerInput(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
-    email: Optional[str] = ""
-    company: Optional[str] = ""
-    notes: Optional[str] = ""
-    budget: Optional[float] = 0
+    client = get_groq()
 
-
-class DealInput(BaseModel):
-    customer_name: str = Field(min_length=1)
-    title: str = Field(min_length=1, max_length=180)
-    budget: float = 0
-    quoted_price: float = Field(ge=0)
-    requirements: Optional[str] = ""
-
-
-class MemorySearchInput(BaseModel):
-    query: str = Field(min_length=1)
-    customer_name: Optional[str] = None
-
-
-class MeetingInput(BaseModel):
-    customer_name: str = Field(min_length=1)
-    purpose: str = Field(min_length=1)
-
-
-class InteractionInput(BaseModel):
-    customer_name: str = Field(min_length=1)
-    message: str = Field(min_length=1)
-
-
-# SHARED HELPERS
-
-def find_customer_by_name(name):
-    conn = db_connection()
-
-    row = conn.execute(
-        """
-        SELECT customer_id, name, company, budget, email, notes
-        FROM customers
-        WHERE LOWER(name) = LOWER(?)
-        LIMIT 1
-        """,
-        (name.strip(),)
-    ).fetchone()
-
-    conn.close()
-
-    return dict(row) if row else None
-
-
-def customer_memory(hindsight, customer_id, query):
-    if hindsight is None:
-        return []
-
-    try:
-        return main.recall_memory(
-            hindsight,
-            customer_id,
-            query
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Groq API key is not configured."
         )
-    except Exception:
-        return []
+
+    return main.generate_ai_response(
+        client,
+        prompt,
+        memory
+    )
 
 
-def save_memory(hindsight, customer_id, content, context):
+def get_customer_by_name(name):
+
+    with get_db() as conn:
+
+        customer = conn.execute("""
+            SELECT *
+            FROM customers
+            WHERE LOWER(name) = LOWER(?)
+            LIMIT 1
+        """, (name.strip(),)).fetchone()
+
+    return customer
+
+
+def ensure_customer(name, company="", budget=0):
+
+    customer = get_customer_by_name(name)
+
+    if customer:
+        return customer["customer_id"]
+
+    customer_id = str(uuid.uuid4())
+
+    main.add_customer(
+        customer_id,
+        name,
+        company,
+        budget
+    )
+
+    return customer_id
+
+
+# ==========================================
+# 4. HINDSIGHT MEMORY HELPERS
+# ==========================================
+
+def save_customer_memory(
+    customer_id,
+    content,
+    context="Customer interaction"
+):
+
+    hindsight = get_hindsight()
+
     if hindsight is None:
         return False
 
     try:
+
+        main.initialize_customer_memory(
+            hindsight,
+            customer_id
+        )
+
         main.store_memory(
             hindsight,
             customer_id,
             content,
             context=context
         )
+
         return True
-    except Exception:
+
+    except Exception as error:
+
+        print("Hindsight save error:", error)
         return False
 
 
-def log_interaction(customer_id, message):
-    conn = db_connection()
+def recall_customer_memory(customer_id, query):
 
-    conn.execute(
-        """
-        INSERT INTO interactions
-        (customer_id, message, created_at)
-        VALUES (?, ?, ?)
-        """,
-        (
+    hindsight = get_hindsight()
+
+    if hindsight is None:
+        return []
+
+    try:
+
+        return main.recall_memory(
+            hindsight,
             customer_id,
-            message,
-            datetime.now().isoformat()
+            query
         )
-    )
 
-    conn.commit()
-    conn.close()
+    except Exception as error:
+
+        print("Hindsight recall error:", error)
+        return []
 
 
-# GENERAL STATUS
+# ==========================================
+# 5. REQUEST MODELS
+# ==========================================
+
+class CustomerInput(BaseModel):
+
+    name: str
+    company: Optional[str] = ""
+    email: Optional[str] = ""
+    notes: Optional[str] = ""
+
+
+class DealInput(BaseModel):
+
+    customer_name: str
+    title: str
+    budget: float = 0
+    quoted_price: float
+    requirements: Optional[str] = ""
+
+
+class MemorySearchInput(BaseModel):
+
+    query: str
+
+
+class MeetingInput(BaseModel):
+
+    customer_name: str
+    purpose: str
+
+
+class InteractionInput(BaseModel):
+
+    customer_name: str
+    message: str
+
+
+# ==========================================
+# 6. HOME AND SYSTEM STATUS
+# ==========================================
 
 @app.get("/")
 def home():
+
     return {
         "project": "DEALMIND",
         "version": "6.0",
-        "message": "DEALMIND API is running"
+        "status": "online",
+        "message": "AI Deal Intelligence API is running"
     }
 
 
 @app.get("/health")
 def health():
-    return {"status": "online"}
+
+    return {
+        "status": "online"
+    }
 
 
 @app.get("/api/status")
 def status():
+
     return {
         "backend": "connected",
         "database": "initialized",
+
         "groq_configured": bool(
-            os.getenv("GROQ_API_KEY") or main.GROQ_API_KEY
+            os.getenv("GROQ_API_KEY")
         ),
+
         "hindsight_configured": bool(
-            os.getenv("HINDSIGHT_API_KEY") or main.HINDSIGHT_API_KEY
+            os.getenv("HINDSIGHT_API_KEY")
+        ),
+
+        "groq": (
+            "configured"
+            if os.getenv("GROQ_API_KEY")
+            else "missing"
+        ),
+
+        "hindsight": (
+            "configured"
+            if os.getenv("HINDSIGHT_API_KEY")
+            else "missing"
         )
     }
 
 
-# CUSTOMER DIRECTORY
+# ==========================================
+# 7. CUSTOMER MANAGEMENT
+# ==========================================
 
 @app.get("/api/customers")
 def get_customers():
-    conn = db_connection()
 
-    rows = conn.execute("""
-        SELECT customer_id, name, company, budget,
-               email, notes, created_at
-        FROM customers
-        ORDER BY created_at DESC
-    """).fetchall()
+    with get_db() as conn:
 
-    conn.close()
+        rows = conn.execute("""
+            SELECT
+                customer_id,
+                name,
+                company,
+                budget,
+                email,
+                notes,
+                created_at
+            FROM customers
+            ORDER BY created_at DESC
+        """).fetchall()
 
-    return [
-        {
-            "customer_id": row["customer_id"],
-            "name": row["name"],
-            "company": row["company"] or "",
-            "budget": row["budget"] or 0,
-            "email": row["email"] or "",
-            "notes": row["notes"] or "",
-            "created_at": row["created_at"] or ""
-        }
-        for row in rows
-    ]
+    return [dict(row) for row in rows]
 
 
 @app.post("/api/customers")
 def add_customer(customer: CustomerInput):
 
-    name = customer.name.strip()
+    if not customer.name.strip():
 
-    if not name:
         raise HTTPException(
             status_code=400,
             detail="Customer name is required."
         )
 
-    customer_id = "CUST-" + uuid.uuid4().hex[:10].upper()
-
-    conn = db_connection()
+    customer_id = str(uuid.uuid4())
 
     try:
-        conn.execute("""
-            INSERT INTO customers
-            (customer_id, name, company, budget,
-             created_at, email, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (
+
+        main.add_customer(
             customer_id,
-            name,
+            customer.name.strip(),
             customer.company or "",
-            customer.budget or 0,
-            datetime.now().isoformat(),
-            customer.email or "",
-            customer.notes or ""
-        ))
+            0
+        )
 
-        conn.commit()
+        with get_db() as conn:
 
-    except sqlite3.Error as error:
-        conn.close()
+            conn.execute("""
+                UPDATE customers
+                SET email = ?, notes = ?
+                WHERE customer_id = ?
+            """, (
+                customer.email or "",
+                customer.notes or "",
+                customer_id
+            ))
+
+            conn.commit()
+
+        save_customer_memory(
+            customer_id,
+            f"""
+            Customer: {customer.name}
+            Company: {customer.company}
+            Email: {customer.email}
+            Notes: {customer.notes}
+            """,
+            context="Customer profile"
+        )
+
+        return {
+            "success": True,
+            "customer_id": customer_id,
+            "message": "Customer saved successfully"
+        }
+
+    except Exception as error:
 
         raise HTTPException(
             status_code=500,
             detail=str(error)
         )
 
-    conn.close()
 
-    hindsight = get_hindsight()
-
-    if hindsight:
-        try:
-            main.initialize_customer_memory(
-                hindsight,
-                customer_id
-            )
-        except Exception:
-            pass
-
-    if customer.notes:
-        log_interaction(
-            customer_id,
-            customer.notes
-        )
-
-        save_memory(
-            hindsight,
-            customer_id,
-            f"Customer profile notes: {customer.notes}",
-            "Customer profile"
-        )
-
-    return {
-        "success": True,
-        "customer_id": customer_id,
-        "message": "Customer saved successfully."
-    }
-
-
-# DEAL INTELLIGENCE
+# ==========================================
+# 8. DEAL INTELLIGENCE
+# ==========================================
 
 @app.get("/api/deals")
 def get_deals():
 
-    conn = db_connection()
+    with get_db() as conn:
 
-    rows = conn.execute("""
-        SELECT d.deal_id,
-               d.customer_id,
-               c.name AS customer_name,
-               d.product,
-               d.quoted_price,
-               d.status,
-               d.created_at
-        FROM deals d
-        LEFT JOIN customers c
-        ON c.customer_id = d.customer_id
-        ORDER BY d.deal_id DESC
-    """).fetchall()
-
-    conn.close()
+        rows = conn.execute("""
+            SELECT
+                d.deal_id,
+                d.customer_id,
+                d.product,
+                d.quoted_price,
+                d.status,
+                d.created_at,
+                c.name AS customer_name
+            FROM deals d
+            LEFT JOIN customers c
+                ON d.customer_id = c.customer_id
+            ORDER BY d.deal_id DESC
+        """).fetchall()
 
     return [dict(row) for row in rows]
 
@@ -398,455 +422,481 @@ def get_deals():
 @app.post("/api/deals/analyze")
 def analyze_deal(deal: DealInput):
 
-    customer = find_customer_by_name(
-        deal.customer_name
+    if not deal.customer_name.strip():
+        raise HTTPException(400, "Customer name is required.")
+
+    if not deal.title.strip():
+        raise HTTPException(400, "Deal title is required.")
+
+    if deal.quoted_price < 0 or deal.budget < 0:
+        raise HTTPException(400, "Amounts cannot be negative.")
+
+    try:
+
+        customer_id = ensure_customer(
+            deal.customer_name,
+            budget=deal.budget
+        )
+
+        with get_db() as conn:
+
+            conn.execute("""
+                UPDATE customers
+                SET budget = ?
+                WHERE customer_id = ?
+            """, (deal.budget, customer_id))
+
+            conn.commit()
+
+        memories = recall_customer_memory(
+            customer_id,
+            "Previous discussions, customer preferences, "
+            "requirements and objections"
+        )
+
+        memory_text = "\n".join(memories)
+
+        prompt = f"""
+        Analyse this business deal professionally.
+
+        Customer: {deal.customer_name}
+
+        Deal: {deal.title}
+
+        Customer Budget: {deal.budget}
+
+        Quoted Price: {deal.quoted_price}
+
+        Requirements: {deal.requirements}
+
+        Provide:
+
+        1. Deal Overview
+        2. Budget Compatibility
+        3. Requirements Analysis
+        4. Potential Objections
+        5. Deal Strengths
+        6. Deal Risks
+        7. Recommended Strategy
+        8. Next Best Action
+
+        Distinguish facts from assumptions.
+        Never invent customer information.
+        """
+
+        analysis = generate_ai(
+            prompt,
+            memory_text
+        )
+
+        main.create_deal(
+            customer_id,
+            deal.title,
+            deal.quoted_price
+        )
+
+        with get_db() as conn:
+
+            deal_id = conn.execute(
+                "SELECT MAX(deal_id) FROM deals"
+            ).fetchone()[0]
+
+        memory_saved = save_customer_memory(
+            customer_id,
+            f"""
+            Deal: {deal.title}
+            Quoted Price: {deal.quoted_price}
+            Budget: {deal.budget}
+            Requirements: {deal.requirements}
+            Analysis: {analysis}
+            """,
+            context="Deal analysis"
+        )
+
+        return {
+            "success": True,
+            "deal_id": deal_id,
+            "analysis": analysis,
+            "memory_saved": memory_saved
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
+
+
+# ==========================================
+# 9. CUSTOMER INTERACTIONS
+# ==========================================
+
+@app.post("/api/interactions")
+def record_interaction(data: InteractionInput):
+
+    customer = get_customer_by_name(
+        data.customer_name
     )
 
     if not customer:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Customer not found."
+        )
+
+    customer_id = customer["customer_id"]
+
+    if not data.message.strip():
+        raise HTTPException(400, "Message is required.")
+
+    try:
+
+        main.record_interaction(
+            get_hindsight(),
+            customer_id,
+            data.message
+        )
+
+        return {
+            "success": True,
+            "message": "Customer interaction recorded."
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
+
+
+# ==========================================
+# 10. CUSTOMER MEMORY SEARCH
+# ==========================================
+
+@app.post("/api/memories/search")
+def search_memories(data: MemorySearchInput):
+
+    query = data.query.strip()
+
+    if not query:
+        raise HTTPException(400, "Search query is required.")
+
+    customers = get_customers()
+
+    results = []
+
+    for customer in customers:
+
+        memories = recall_customer_memory(
+            customer["customer_id"],
+            query
+        )
+
+        for memory in memories:
+
+            results.append({
+                "customer_name": customer["name"],
+                "text": memory,
+                "source": "Hindsight customer memory",
+                "date": ""
+            })
+
+    return {
+        "success": True,
+        "results": results
+    }
+
+
+# ==========================================
+# 11. MEETING ASSISTANT
+# ==========================================
+
+@app.post("/api/meetings/brief")
+def generate_meeting_brief(data: MeetingInput):
+
+    customer = get_customer_by_name(
+        data.customer_name
+    )
+
+    if not customer:
+
         raise HTTPException(
             status_code=404,
             detail="Customer not found. Add the customer first."
         )
 
-    hindsight = get_hindsight()
+    customer_id = customer["customer_id"]
 
-    memories = customer_memory(
-        hindsight,
-        customer["customer_id"],
-        "Previous discussions, preferences, objections, promises and requirements"
+    memories = recall_customer_memory(
+        customer_id,
+        "Customer history, preferences, objections and discussions"
     )
 
-    memory_text = "\n".join(memories)
+    with get_db() as conn:
 
-    prompt = f"""
-You are DEALMIND, a professional sales deal intelligence assistant.
-
-Analyse the following deal using only the facts supplied.
-Clearly separate known facts from assumptions.
-
-CUSTOMER
-
-Name: {customer['name']}
-Company: {customer['company']}
-Recorded budget: {customer['budget']}
-Email: {customer['email']}
-
-DEAL
-
-Title: {deal.title}
-Customer budget: {deal.budget}
-Quoted price: {deal.quoted_price}
-Requirements: {deal.requirements or 'Not provided'}
-
-Provide:
-
-1. Deal overview
-2. Budget compatibility
-3. Requirements assessment
-4. Potential objections and risks
-5. Deal strengths
-6. Negotiation suggestions
-7. Recommended next action
-8. Missing information to confirm
-
-Previous customer memories:
-
-{memory_text or 'No previous memories available.'}
-"""
-
-    analysis = ask_ai(prompt, memory_text)
-
-    conn = db_connection()
-
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        INSERT INTO deals
-        (customer_id, product, quoted_price, status, created_at)
-        VALUES (?, ?, ?, ?, ?)
-    """, (
-        customer["customer_id"],
-        deal.title,
-        deal.quoted_price,
-        "Open",
-        datetime.now().isoformat()
-    ))
-
-    deal_id = cursor.lastrowid
-
-    conn.commit()
-    conn.close()
-
-    saved = save_memory(
-        hindsight,
-        customer["customer_id"],
-        (
-            f"Deal: {deal.title}. "
-            f"Budget: {deal.budget}. "
-            f"Quoted price: {deal.quoted_price}. "
-            f"Requirements: {deal.requirements}. "
-            f"AI analysis: {analysis}"
-        ),
-        "AI deal analysis"
-    )
-
-    log_interaction(
-        customer["customer_id"],
-        f"Deal created and analysed: {deal.title}"
-    )
-
-    return {
-        "success": True,
-        "deal_id": deal_id,
-        "analysis": analysis,
-        "memory_saved": saved
-    }
-
-
-# CUSTOMER INTERACTIONS
-
-@app.post("/api/interactions")
-def add_interaction(item: InteractionInput):
-
-    customer = find_customer_by_name(
-        item.customer_name
-    )
-
-    if not customer:
-        raise HTTPException(
-            status_code=404,
-            detail="Customer not found."
-        )
-
-    log_interaction(
-        customer["customer_id"],
-        item.message
-    )
-
-    saved = save_memory(
-        get_hindsight(),
-        customer["customer_id"],
-        item.message,
-        "Customer conversation"
-    )
-
-    return {
-        "success": True,
-        "message": "Interaction recorded.",
-        "memory_saved": saved
-    }
-
-
-# CUSTOMER MEMORY SEARCH
-
-@app.post("/api/memories/search")
-def search_memories(item: MemorySearchInput):
-
-    query = item.query.strip()
-
-    if not query:
-        raise HTTPException(
-            status_code=400,
-            detail="Enter a search query."
-        )
-
-    conn = db_connection()
-
-    if item.customer_name:
-
-        rows = conn.execute(
-            """
-            SELECT customer_id, name, notes
-            FROM customers
-            WHERE LOWER(name) = LOWER(?)
-            """,
-            (item.customer_name.strip(),)
-        ).fetchall()
-
-    else:
-
-        rows = conn.execute(
-            """
-            SELECT customer_id, name, notes
-            FROM customers
-            """
-        ).fetchall()
-
-    results = []
-
-    for row in rows[:15]:
-
-        if row["notes"] and query.lower() in row["notes"].lower():
-
-            results.append({
-                "customer_name": row["name"],
-                "text": row["notes"],
-                "source": "Customer profile"
-            })
-
-        interaction_rows = conn.execute("""
-            SELECT message, created_at
-            FROM interactions
+        deals = conn.execute("""
+            SELECT product, quoted_price, status
+            FROM deals
             WHERE customer_id = ?
-            ORDER BY interaction_id DESC
-            LIMIT 30
-        """, (row["customer_id"],)).fetchall()
-
-        for interaction in interaction_rows:
-
-            if query.lower() in interaction["message"].lower():
-
-                results.append({
-                    "customer_name": row["name"],
-                    "text": interaction["message"],
-                    "date": interaction["created_at"],
-                    "source": "Saved interaction"
-                })
-
-        recalled = customer_memory(
-            get_hindsight(),
-            row["customer_id"],
-            query
-        )
-
-        for memory in recalled:
-
-            results.append({
-                "customer_name": row["name"],
-                "text": memory,
-                "source": "Hindsight memory"
-            })
-
-    conn.close()
-
-    return {
-        "query": query,
-        "results": results[:30]
-    }
-
-
-# MEETING ASSISTANT
-
-@app.post("/api/meetings/brief")
-def meeting_brief(item: MeetingInput):
-
-    customer = find_customer_by_name(
-        item.customer_name
-    )
-
-    if not customer:
-        raise HTTPException(
-            status_code=404,
-            detail="Customer not found."
-        )
-
-    hindsight = get_hindsight()
-
-    memories = customer_memory(
-        hindsight,
-        customer["customer_id"],
-        "Customer history, requirements, previous discussions, objections and preferences"
-    )
-
-    conn = db_connection()
-
-    deals = conn.execute("""
-        SELECT product, quoted_price, status, created_at
-        FROM deals
-        WHERE customer_id = ?
-        ORDER BY deal_id DESC
-        LIMIT 20
-    """, (customer["customer_id"],)).fetchall()
-
-    conn.close()
+        """, (customer_id,)).fetchall()
 
     prompt = f"""
-Prepare a professional customer meeting brief.
+    Prepare a professional customer meeting brief.
 
-Customer: {customer['name']}
-Company: {customer['company']}
-Recorded budget: {customer['budget']}
-Meeting purpose: {item.purpose}
+    Customer: {customer["name"]}
 
-Previous deals:
+    Company: {customer["company"]}
 
-{[dict(row) for row in deals]}
+    Budget: {customer["budget"]}
 
-Customer memories:
+    Meeting Purpose: {data.purpose}
 
-{chr(10).join(memories) if memories else 'No previous memories found.'}
+    Previous Deals: {[dict(row) for row in deals]}
 
-Include:
+    Customer Notes: {customer["notes"] or "Not available"}
 
-1. Customer background
-2. Meeting objective
-3. Known requirements
-4. Previous deals and discussions
-5. Questions to ask
-6. Suggested talking points
-7. Potential concerns
-8. Clear next steps
+    Historical Memories:
+    {" ".join(memories)}
 
-Do not invent missing facts.
-"""
+    Include:
 
-    brief = ask_ai(
-        prompt,
-        "\n".join(memories)
-    )
+    1. Customer Background
+    2. Previous Discussions
+    3. Customer Requirements
+    4. Possible Objections
+    5. Current Deal Progress
+    6. Meeting Objectives
+    7. Talking Points
+    8. Suggested Next Steps
 
-    save_memory(
-        hindsight,
-        customer["customer_id"],
-        f"Meeting brief prepared. Purpose: {item.purpose}. Brief: {brief}",
-        "Meeting preparation"
-    )
+    Do not invent missing information.
+    """
 
-    log_interaction(
-        customer["customer_id"],
-        f"Meeting brief prepared: {item.purpose}"
-    )
+    try:
 
-    return {
-        "success": True,
-        "brief": brief
-    }
+        brief = generate_ai(
+            prompt,
+            "\n".join(memories)
+        )
+
+        save_customer_memory(
+            customer_id,
+            f"Meeting preparation: {data.purpose}",
+            context="Meeting preparation"
+        )
+
+        return {
+            "success": True,
+            "brief": brief
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
 
 
-# AI BUSINESS INSIGHTS
+# ==========================================
+# 12. AI BUSINESS INSIGHTS
+# ==========================================
 
 @app.post("/api/insights/generate")
 def generate_insights():
 
-    conn = db_connection()
+    with get_db() as conn:
 
-    customer_count = conn.execute(
-        "SELECT COUNT(*) FROM customers"
-    ).fetchone()[0]
+        customers = conn.execute(
+            "SELECT COUNT(*) FROM customers"
+        ).fetchone()[0]
 
-    deal_rows = conn.execute("""
-        SELECT d.product,
-               d.quoted_price,
-               d.status,
-               c.name AS customer_name
-        FROM deals d
-        LEFT JOIN customers c
-        ON c.customer_id = d.customer_id
-        ORDER BY d.deal_id DESC
-        LIMIT 100
-    """).fetchall()
+        deals = conn.execute(
+            "SELECT COUNT(*) FROM deals"
+        ).fetchone()[0]
 
-    interaction_count = conn.execute(
-        "SELECT COUNT(*) FROM interactions"
-    ).fetchone()[0]
+        open_deals = conn.execute("""
+            SELECT COUNT(*) FROM deals
+            WHERE status = 'Open'
+        """).fetchone()[0]
 
-    conn.close()
+        won_deals = conn.execute("""
+            SELECT COUNT(*) FROM deals
+            WHERE status = 'Won'
+        """).fetchone()[0]
 
-    deal_data = [
-        dict(row) for row in deal_rows
-    ]
+        lost_deals = conn.execute("""
+            SELECT COUNT(*) FROM deals
+            WHERE status = 'Lost'
+        """).fetchone()[0]
 
-    open_deals = [
-        d for d in deal_data
-        if d["status"] == "Open"
-    ]
+        total_value = conn.execute("""
+            SELECT COALESCE(SUM(quoted_price), 0)
+            FROM deals
+        """).fetchone()[0]
 
-    won_deals = [
-        d for d in deal_data
-        if d["status"] == "Won"
-    ]
-
-    lost_deals = [
-        d for d in deal_data
-        if d["status"] == "Lost"
-    ]
-
-    prompt = f"""
-You are DEALMIND's business intelligence analyst.
-
-Analyse this supplied sales dataset.
-Do not invent metrics or facts.
-
-Customer count: {customer_count}
-Total deals: {len(deal_data)}
-Open deals: {len(open_deals)}
-Won deals: {len(won_deals)}
-Lost deals: {len(lost_deals)}
-Customer interactions: {interaction_count}
-
-Deal records:
-
-{deal_data}
-
-Provide:
-
-1. Executive summary
-2. Positive patterns and opportunities
-3. Risks and deals needing attention
-4. Practical recommendations
-5. Data limitations
-
-Only draw conclusions supported by the supplied data.
-"""
-
-    insights = ask_ai(prompt)
-
-    return {
-        "success": True,
-        "insights": insights,
-        "metrics": {
-            "customers": customer_count,
-            "deals": len(deal_data),
-            "open_deals": len(open_deals),
-            "won_deals": len(won_deals),
-            "lost_deals": len(lost_deals),
-            "interactions": interaction_count,
-            "risks": len(lost_deals),
-            "opportunities": len(open_deals)
-        }
+    metrics = {
+        "customers": customers,
+        "deals": deals,
+        "open_deals": open_deals,
+        "won_deals": won_deals,
+        "lost_deals": lost_deals,
+        "total_value": total_value,
+        "risks": lost_deals,
+        "opportunities": open_deals
     }
 
+    prompt = f"""
+    Analyse the following business performance data.
 
-# DASHBOARD
+    {metrics}
+
+    Provide:
+
+    1. Business Performance Overview
+    2. Sales Pipeline Analysis
+    3. Potential Risks
+    4. Growth Opportunities
+    5. Customer Management Observations
+    6. Recommended Actions
+    7. Priorities for the Next 7 Days
+
+    Use only the supplied numbers.
+    Do not invent business data.
+    """
+
+    try:
+
+        insights = generate_ai(prompt)
+
+        with get_db() as conn:
+
+            conn.execute("""
+                INSERT INTO insight_history
+                (content, created_at)
+                VALUES (?, ?)
+            """, (
+                insights,
+                datetime.now().isoformat()
+            ))
+
+            conn.commit()
+
+        return {
+            "success": True,
+            "insights": insights,
+            "metrics": metrics
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
+
+
+# ==========================================
+# 13. DASHBOARD
+# ==========================================
 
 @app.get("/api/dashboard")
 def dashboard():
 
-    conn = db_connection()
+    with get_db() as conn:
 
-    customers = conn.execute(
-        "SELECT COUNT(*) FROM customers"
-    ).fetchone()[0]
+        customers = conn.execute(
+            "SELECT COUNT(*) FROM customers"
+        ).fetchone()[0]
 
-    deals = conn.execute(
-        "SELECT COUNT(*) FROM deals"
-    ).fetchone()[0]
+        deals = conn.execute(
+            "SELECT COUNT(*) FROM deals"
+        ).fetchone()[0]
 
-    interactions = conn.execute(
-        "SELECT COUNT(*) FROM interactions"
-    ).fetchone()[0]
+        memories = conn.execute(
+            "SELECT COUNT(*) FROM interactions"
+        ).fetchone()[0]
 
-    open_deals = conn.execute(
-        "SELECT COUNT(*) FROM deals WHERE status = 'Open'"
-    ).fetchone()[0]
+        insights = conn.execute(
+            "SELECT COUNT(*) FROM insight_history"
+        ).fetchone()[0]
 
-    recent = conn.execute("""
-        SELECT message AS activity, created_at
-        FROM interactions
-        ORDER BY interaction_id DESC
-        LIMIT 8
-    """).fetchall()
+        risks = conn.execute("""
+            SELECT COUNT(*) FROM deals
+            WHERE status = 'Lost'
+        """).fetchone()[0]
 
-    conn.close()
+        opportunities = conn.execute("""
+            SELECT COUNT(*) FROM deals
+            WHERE status = 'Open'
+        """).fetchone()[0]
+
+        recent = conn.execute("""
+            SELECT
+                'New customer: ' || name AS activity,
+                created_at
+            FROM customers
+
+            UNION ALL
+
+            SELECT
+                'New deal: ' || product AS activity,
+                created_at
+            FROM deals
+
+            UNION ALL
+
+            SELECT
+                'Customer interaction recorded' AS activity,
+                created_at
+            FROM interactions
+
+            ORDER BY created_at DESC
+            LIMIT 10
+        """).fetchall()
 
     return {
         "customers": customers,
         "deals": deals,
-        "memories": interactions,
-        "insights": 0,
-        "risks": 0,
-        "opportunities": open_deals,
+        "memories": memories,
+        "insights": insights,
+        "risks": risks,
+        "opportunities": opportunities,
         "recent_activity": [
             dict(row) for row in recent
         ]
+    }
+
+
+# ==========================================
+# 14. STARTUP MESSAGE
+# ==========================================
+
+@app.get("/api")
+def api_information():
+
+    return {
+        "application": "DEALMIND",
+        "version": "6.0",
+        "modules": [
+            "Dashboard",
+            "Deal Intelligence",
+            "Customer Memory",
+            "Meeting Assistant",
+            "AI Insights",
+            "Settings"
+        ],
+        "status": "ready"
     }
