@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080e1b">
 
-    <title>DEALMIND | AI Deal Intelligence</title>
+    <title>DEALMIND V6 | AI Deal Intelligence</title>
 
     <link rel="stylesheet" href="style.css">
 </head>
@@ -40,55 +39,130 @@
 
     <main class="main-content">
 
-        <!-- 1. OVERVIEW -->
+        <!-- 1. ADVANCED BUSINESS OVERVIEW -->
         <section class="page-section active" id="overview">
 
             <div class="section-heading">
                 <div>
-                    <p class="eyebrow">YOUR BUSINESS AT A GLANCE</p>
-                    <h2>Overview</h2>
+                    <p class="eyebrow">DEALMIND V6 • BUSINESS INTELLIGENCE</p>
+                    <h2>Business Overview</h2>
+                    <p>Your complete sales and customer intelligence dashboard.</p>
                 </div>
             </div>
 
             <div class="hero-card">
-                <p class="eyebrow">WELCOME TO DEALMIND V2</p>
-                <h2>Your Deals Remember Everything.</h2>
+                <p class="eyebrow">WELCOME TO DEALMIND V6</p>
+
+                <h2>Your Business. Remembered. Understood. Optimised.</h2>
+
                 <p>
-                    Your intelligent AI sales assistant remembers customer
-                    interactions, analyses deal history and helps you make
-                    smarter business decisions.
+                    An AI-powered business intelligence platform that
+                    remembers customers, analyses opportunities and
+                    transforms business information into actionable insights.
                 </p>
+
                 <button class="primary-btn" data-go="deals">
                     Explore Deal Intelligence →
                 </button>
             </div>
 
+            <!-- BUSINESS PERFORMANCE -->
+            <div class="section-heading">
+                <div>
+                    <h2>Business Performance</h2>
+                    <p>Your live business statistics.</p>
+                </div>
+            </div>
+
             <div class="stats-grid">
+
                 <div class="stat-card">
                     <p>Total Deals</p>
                     <h3 id="totalDeals">00</h3>
+                    <small>All recorded deals</small>
                 </div>
 
                 <div class="stat-card">
-                    <p>Customers</p>
+                    <p>Total Customers</p>
                     <h3 id="totalCustomers">00</h3>
+                    <small>Customer directory</small>
                 </div>
 
                 <div class="stat-card">
                     <p>Saved Memories</p>
                     <h3 id="totalMemories">00</h3>
+                    <small>Recorded interactions</small>
                 </div>
 
                 <div class="stat-card">
                     <p>AI Insights</p>
                     <h3 id="totalInsights">00</h3>
+                    <small>Generated reports</small>
+                </div>
+
+            </div>
+
+            <!-- SALES PIPELINE -->
+            <div class="section-heading">
+                <div>
+                    <h2>Sales Pipeline</h2>
+                    <p>Understand your current business opportunities.</p>
                 </div>
             </div>
 
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <p>Open Deals</p>
+                    <h3 id="openDealsCount">00</h3>
+                    <small>Active opportunities</small>
+                </div>
+
+                <div class="stat-card">
+                    <p>Pipeline Value</p>
+                    <h3 id="pipelineValue">₹0</h3>
+                    <small>Value of open deals</small>
+                </div>
+
+            </div>
+
+            <!-- RECENT ACTIVITY -->
             <div class="content-card">
-                <h3>Recent Activity</h3>
+                <h3>Recent Business Activity</h3>
+
+                <p class="small-note">
+                    Track recent customer additions, deals and interactions.
+                </p>
+
                 <div id="recentActivity">
-                    <p class="empty-state">Your recent activity will appear here.</p>
+                    <p class="empty-state">
+                        Your recent business activity will appear here.
+                    </p>
+                </div>
+            </div>
+
+            <!-- QUICK ACCESS -->
+            <div class="content-card">
+                <h3>Quick Access</h3>
+
+                <p>Explore your business intelligence tools.</p>
+
+                <div class="quick-actions">
+                    <button class="primary-btn" data-go="deals">
+                        Analyse Deals
+                    </button>
+
+                    <button class="primary-btn" data-go="customers">
+                        Customer Memory
+                    </button>
+
+                    <button class="primary-btn" data-go="meetings">
+                        Prepare Meeting
+                    </button>
+
+                    <button class="primary-btn" data-go="insights">
+                        Generate Insights
+                    </button>
                 </div>
             </div>
 
@@ -141,6 +215,7 @@
 
             <div class="content-card">
                 <h3>Deal Analysis</h3>
+
                 <div id="dealAnalysis">
                     <p class="empty-state">
                         Your deal analysis will appear here.
@@ -150,6 +225,7 @@
 
             <div class="content-card">
                 <h3>Deal Pipeline</h3>
+
                 <div id="dealList">
                     <p class="empty-state">No deals available yet.</p>
                 </div>
@@ -200,6 +276,7 @@
 
             <div class="content-card">
                 <h3>Customer Directory</h3>
+
                 <input type="search" id="customerSearch"
                        placeholder="Search customers...">
 
@@ -212,12 +289,14 @@
                 <h3>Customer Memory Search</h3>
 
                 <form id="memorySearchForm">
+
                     <input id="memoryQuery" type="text"
                            placeholder="Search customer history...">
 
                     <button class="primary-btn" type="submit">
                         Recall Memory
                     </button>
+
                 </form>
 
                 <div id="memoryResults">
@@ -264,6 +343,7 @@
 
             <div class="content-card">
                 <h3>Meeting Preparation</h3>
+
                 <div id="meetingResult">
                     <p class="empty-state">
                         Your personalised meeting brief will appear here.
@@ -286,6 +366,7 @@
             </div>
 
             <div class="stats-grid">
+
                 <div class="stat-card">
                     <p>Deal Risks</p>
                     <h3 id="riskCount">00</h3>
@@ -295,6 +376,7 @@
                     <p>Opportunities</p>
                     <h3 id="opportunityCount">00</h3>
                 </div>
+
             </div>
 
             <div class="content-card">
@@ -313,6 +395,7 @@
 
             <div class="content-card">
                 <h3>Recommended Actions</h3>
+
                 <div id="recommendations">
                     <p class="empty-state">
                         Recommendations will appear here.
@@ -336,9 +419,10 @@
 
             <div class="content-card">
                 <h3>Application Information</h3>
-                <p>DEALMIND V2</p>
+
+                <p>DEALMIND V6</p>
                 <p>AI Deal Intelligence Platform</p>
-                <p>Version: 2.0</p>
+                <p>Version: 6.0</p>
             </div>
 
             <div class="content-card">
@@ -365,7 +449,7 @@
                 </div>
 
                 <p class="small-note">
-                    Backend integrations will be configured in a later step.
+                    Connection indicators depend on backend status checks.
                 </p>
             </div>
 
@@ -373,6 +457,7 @@
                 <h3>Application Preferences</h3>
 
                 <label for="apiUrl">Backend API URL</label>
+
                 <input id="apiUrl" type="url"
                        placeholder="https://your-backend-url">
 
@@ -387,11 +472,16 @@
 
     </main>
 
+
     <!-- FOOTER -->
     <footer class="footer">
+
         <h3>DEALMIND<span>.</span></h3>
+
         <p>Remember Every Deal. Understand Every Customer.</p>
-        <p>AI Deal Intelligence Platform · Version 2.0</p>
+
+        <p>AI Deal Intelligence Platform · Version 6.0</p>
+
     </footer>
 
 </div>
