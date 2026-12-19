@@ -1,5 +1,5 @@
 /* =====================================================
-   DEALMIND V2-V6 FRONTEND
+   DEALMIND V6 - COMPLETE FRONTEND
 ===================================================== */
 
 const DEFAULT_API_URL =
@@ -14,7 +14,9 @@ let deals = [];
 let dashboardData = {};
 
 
-/* HELPERS */
+/* =====================================================
+   HELPERS
+===================================================== */
 
 function el(id) {
     return document.getElementById(id);
@@ -31,17 +33,13 @@ function escapeHTML(value) {
 }
 
 async function apiRequest(path, options = {}) {
-
-    const response = await fetch(
-        `${API_URL}${path}`,
-        {
-            ...options,
-            headers: {
-                "Content-Type": "application/json",
-                ...(options.headers || {})
-            }
+    const response = await fetch(`${API_URL}${path}`, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
         }
-    );
+    });
 
     let data = {};
 
@@ -53,8 +51,7 @@ async function apiRequest(path, options = {}) {
 
     if (!response.ok) {
         throw new Error(
-            data.detail ||
-            `Request failed (${response.status})`
+            data.detail || `Request failed (${response.status})`
         );
     }
 
@@ -63,54 +60,43 @@ async function apiRequest(path, options = {}) {
 
 function setText(id, value) {
     const node = el(id);
-
-    if (node) {
-        node.textContent = value;
-    }
+    if (node) node.textContent = value;
 }
 
 function showResult(id, text) {
     const node = el(id);
-
-    if (node) {
-        node.textContent = text;
-    }
+    if (node) node.textContent = text;
 }
 
 function setLoading(button, loading, originalText) {
-
     if (!button) return;
 
     button.disabled = loading;
-
     button.textContent = loading
         ? "Please wait..."
         : originalText;
 }
 
 
-/* NAVIGATION */
+/* =====================================================
+   NAVIGATION
+===================================================== */
 
 function showSection(sectionId) {
-
     document.querySelectorAll(".page-section")
         .forEach(section => {
-
             section.classList.toggle(
                 "active",
                 section.id === sectionId
             );
-
         });
 
     document.querySelectorAll(".nav-item")
         .forEach(button => {
-
             button.classList.toggle(
                 "active",
                 button.dataset.section === sectionId
             );
-
         });
 
     window.scrollTo({
@@ -121,31 +107,24 @@ function showSection(sectionId) {
 
 document.querySelectorAll(".nav-item")
     .forEach(button => {
-
         button.addEventListener("click", () => {
-
             showSection(button.dataset.section);
-
         });
-
     });
 
 document.querySelectorAll("[data-go]")
     .forEach(button => {
-
         button.addEventListener("click", () => {
-
             showSection(button.dataset.go);
-
         });
-
     });
 
 
-/* CUSTOMER DIRECTORY */
+/* =====================================================
+   CUSTOMER DIRECTORY
+===================================================== */
 
 async function loadCustomers() {
-
     customers = await apiRequest("/api/customers");
 
     renderCustomers();
@@ -157,9 +136,7 @@ async function loadCustomers() {
 }
 
 function renderCustomers() {
-
     const container = el("customerList");
-
     if (!container) return;
 
     const query = (
@@ -167,7 +144,6 @@ function renderCustomers() {
     ).toLowerCase();
 
     const filtered = customers.filter(customer => {
-
         const text = [
             customer.name,
             customer.company,
@@ -176,92 +152,61 @@ function renderCustomers() {
         ].join(" ").toLowerCase();
 
         return text.includes(query);
-
     });
 
     if (!filtered.length) {
-
         container.innerHTML =
             '<p class="empty-state">No matching customers found.</p>';
-
         return;
     }
 
     container.innerHTML = filtered.map(customer => `
-
         <div class="customer-item content-card">
-
             <h3>${escapeHTML(customer.name)}</h3>
 
-            <p>
-                Company:
-                ${escapeHTML(customer.company || "Not provided")}
-            </p>
-
-            <p>
-                Email:
-                ${escapeHTML(customer.email || "Not provided")}
-            </p>
+            <p>Company: ${escapeHTML(customer.company || "Not provided")}</p>
+            <p>Email: ${escapeHTML(customer.email || "Not provided")}</p>
 
             <p>
                 Budget:
                 ₹${Number(customer.budget || 0).toLocaleString("en-IN")}
             </p>
 
-            <p>
-                Notes:
-                ${escapeHTML(customer.notes || "No notes")}
-            </p>
+            <p>Notes: ${escapeHTML(customer.notes || "No notes")}</p>
 
             <button
                 class="primary-btn"
                 type="button"
                 data-customer-name="${escapeHTML(customer.name)}">
-
                 Search Customer Memory
-
             </button>
-
         </div>
-
     `).join("");
 }
-
 
 el("customerForm")?.addEventListener(
     "submit",
     async event => {
-
         event.preventDefault();
 
         const button = event.submitter;
-
         const originalText =
             button?.textContent || "Save Customer";
 
         setLoading(button, true, originalText);
 
         const customer = {
-
             name: el("customerName").value.trim(),
-
             email: el("customerEmail").value.trim(),
-
             company: el("customerCompany").value.trim(),
-
             notes: el("customerNotes").value.trim()
-
         };
 
         try {
-
-            await apiRequest(
-                "/api/customers",
-                {
-                    method: "POST",
-                    body: JSON.stringify(customer)
-                }
-            );
+            await apiRequest("/api/customers", {
+                method: "POST",
+                body: JSON.stringify(customer)
+            });
 
             event.target.reset();
 
@@ -270,29 +215,22 @@ el("customerForm")?.addEventListener(
             alert("Customer saved successfully.");
 
         } catch (error) {
-
             alert(error.message);
 
         } finally {
-
             setLoading(button, false, originalText);
-
         }
-
     }
 );
-
 
 el("customerSearch")?.addEventListener(
     "input",
     renderCustomers
 );
 
-
 el("customerList")?.addEventListener(
     "click",
     event => {
-
         const button =
             event.target.closest("[data-customer-name]");
 
@@ -302,46 +240,63 @@ el("customerList")?.addEventListener(
             button.dataset.customerName;
 
         showSection("customers");
-
         searchMemories();
-
     }
 );
 
 
-/* DEAL INTELLIGENCE */
+/* =====================================================
+   DEAL INTELLIGENCE + V6 DASHBOARD METRICS
+===================================================== */
 
 async function loadDeals() {
-
     deals = await apiRequest("/api/deals");
 
     renderDeals();
 
+    // Total deals
     setText(
         "totalDeals",
         String(deals.length).padStart(2, "0")
     );
+
+    // Calculate open deals
+    const openDeals = deals.filter(deal =>
+        String(deal.status || "Open").toLowerCase() === "open"
+    );
+
+    // Calculate pipeline value
+    const pipelineTotal = openDeals.reduce(
+        (total, deal) => {
+            return total + Number(deal.quoted_price || 0);
+        },
+        0
+    );
+
+    // Update V6 dashboard cards
+    setText(
+        "openDealsCount",
+        String(openDeals.length).padStart(2, "0")
+    );
+
+    setText(
+        "pipelineValue",
+        "₹" + pipelineTotal.toLocaleString("en-IN")
+    );
 }
 
-
 function renderDeals() {
-
     const container = el("dealList");
-
     if (!container) return;
 
     if (!deals.length) {
-
         container.innerHTML =
             '<p class="empty-state">No deals available yet.</p>';
-
         return;
     }
 
     container.innerHTML = deals.map(deal => `
-
         <div class="content-card">
-
             <h3>${escapeHTML(deal.product)}</h3>
 
             <p>
@@ -359,48 +314,31 @@ function renderDeals() {
                 ${escapeHTML(deal.status || "Open")}
             </p>
 
-            <small>Deal #${deal.deal_id}</small>
-
+            <small>Deal #${escapeHTML(deal.deal_id)}</small>
         </div>
-
     `).join("");
 }
-
 
 el("dealForm")?.addEventListener(
     "submit",
     async event => {
-
         event.preventDefault();
 
         const button = event.submitter;
-
         const originalText =
             button?.textContent || "Analyse Deal";
 
         setLoading(button, true, originalText);
 
         const deal = {
-
-            customer_name:
-                el("dealCustomer").value.trim(),
-
-            title:
-                el("dealTitle").value.trim(),
-
-            budget:
-                Number(el("dealBudget").value || 0),
-
-            quoted_price:
-                Number(el("dealPrice").value),
-
-            requirements:
-                el("dealRequirements").value.trim()
-
+            customer_name: el("dealCustomer").value.trim(),
+            title: el("dealTitle").value.trim(),
+            budget: Number(el("dealBudget").value || 0),
+            quoted_price: Number(el("dealPrice").value),
+            requirements: el("dealRequirements").value.trim()
         };
 
         try {
-
             const result = await apiRequest(
                 "/api/deals/analyze",
                 {
@@ -410,14 +348,12 @@ el("dealForm")?.addEventListener(
             );
 
             el("dealAnalysis").innerHTML = `
-
                 <div class="content-card">
-
                     <h3>DEALMIND AI Analysis</h3>
 
                     <p>
                         <strong>Deal ID:</strong>
-                        ${result.deal_id}
+                        ${escapeHTML(result.deal_id)}
                     </p>
 
                     <div class="ai-response">
@@ -428,9 +364,7 @@ el("dealForm")?.addEventListener(
                         Customer memory saved:
                         ${result.memory_saved ? "Yes" : "Not available"}
                     </small>
-
                 </div>
-
             `;
 
             event.target.reset();
@@ -438,33 +372,24 @@ el("dealForm")?.addEventListener(
             await refreshAll();
 
         } catch (error) {
-
             showResult("dealAnalysis", error.message);
 
         } finally {
-
             setLoading(button, false, originalText);
-
         }
-
     }
 );
 
 
-/* CUSTOMER MEMORY SEARCH */
+/* =====================================================
+   CUSTOMER MEMORY SEARCH
+===================================================== */
 
 async function searchMemories() {
-
-    const query =
-        el("memoryQuery")?.value.trim();
+    const query = el("memoryQuery")?.value.trim();
 
     if (!query) {
-
-        showResult(
-            "memoryResults",
-            "Enter a search term."
-        );
-
+        showResult("memoryResults", "Enter a search term.");
         return;
     }
 
@@ -474,7 +399,6 @@ async function searchMemories() {
     );
 
     try {
-
         const data = await apiRequest(
             "/api/memories/search",
             {
@@ -485,28 +409,20 @@ async function searchMemories() {
             }
         );
 
-        if (!data.results.length) {
-
+        if (!data.results || !data.results.length) {
             showResult(
                 "memoryResults",
                 "No matching memories found."
             );
-
             return;
         }
 
         el("memoryResults").innerHTML =
             data.results.map(item => `
-
                 <div class="content-card">
+                    <h3>${escapeHTML(item.customer_name)}</h3>
 
-                    <h3>
-                        ${escapeHTML(item.customer_name)}
-                    </h3>
-
-                    <p>
-                        ${escapeHTML(item.text)}
-                    </p>
+                    <p>${escapeHTML(item.text)}</p>
 
                     <small>
                         ${escapeHTML(item.source || "Saved memory")}
@@ -516,80 +432,61 @@ async function searchMemories() {
                         ? `<br><small>${escapeHTML(item.date)}</small>`
                         : ""
                     }
-
                 </div>
-
             `).join("");
 
     } catch (error) {
-
-        showResult(
-            "memoryResults",
-            error.message
-        );
-
+        showResult("memoryResults", error.message);
     }
 }
-
 
 el("memorySearchForm")?.addEventListener(
     "submit",
     event => {
-
         event.preventDefault();
-
         searchMemories();
-
     }
 );
 
 
-/* MEETING ASSISTANT */
+/* =====================================================
+   MEETING ASSISTANT
+===================================================== */
 
 el("meetingForm")?.addEventListener(
     "submit",
     async event => {
-
         event.preventDefault();
 
         const button = event.submitter;
-
         const originalText =
             button?.textContent || "Generate Meeting Brief";
 
         setLoading(button, true, originalText);
 
         try {
-
             const data = await apiRequest(
                 "/api/meetings/brief",
                 {
                     method: "POST",
-
                     body: JSON.stringify({
-
                         customer_name:
                             el("meetingCustomer").value.trim(),
 
                         purpose:
                             el("meetingPurpose").value.trim()
-
                     })
                 }
             );
 
             el("meetingResult").innerHTML = `
-
                 <div class="content-card">
-
                     <h3>Personalised Meeting Brief</h3>
 
                     <div class="ai-response">
                         ${escapeHTML(data.brief).replace(/\n/g, "<br>")}
                     </div>
-
                 </div>
-
             `;
 
             event.target.reset();
@@ -597,36 +494,28 @@ el("meetingForm")?.addEventListener(
             await loadDashboard();
 
         } catch (error) {
-
-            showResult(
-                "meetingResult",
-                error.message
-            );
+            showResult("meetingResult", error.message);
 
         } finally {
-
             setLoading(button, false, originalText);
-
         }
-
     }
 );
 
 
-/* AI INSIGHTS */
+/* =====================================================
+   AI INSIGHTS
+===================================================== */
 
 el("generateInsightsBtn")?.addEventListener(
     "click",
     async event => {
-
         const button = event.currentTarget;
-
         const originalText = button.textContent;
 
         setLoading(button, true, originalText);
 
         try {
-
             const data = await apiRequest(
                 "/api/insights/generate",
                 {
@@ -648,67 +537,48 @@ el("generateInsightsBtn")?.addEventListener(
             );
 
             el("insightsResult").innerHTML = `
-
                 <div class="content-card">
-
                     <h3>AI Business Insights</h3>
 
                     <div class="ai-response">
                         ${escapeHTML(data.insights).replace(/\n/g, "<br>")}
                     </div>
-
                 </div>
-
             `;
 
             el("recommendations").innerHTML = `
-
                 <div class="content-card">
-
                     <p>
                         Insights are generated from stored
                         customer and deal records.
                     </p>
 
                     <p>Customers: ${metrics.customers ?? 0}</p>
-
                     <p>Deals: ${metrics.deals ?? 0}</p>
-
                     <p>Open deals: ${metrics.open_deals ?? 0}</p>
-
                     <p>Won deals: ${metrics.won_deals ?? 0}</p>
-
                     <p>Lost deals: ${metrics.lost_deals ?? 0}</p>
-
                 </div>
-
             `;
 
             await loadDashboard();
 
         } catch (error) {
-
-            showResult(
-                "insightsResult",
-                error.message
-            );
+            showResult("insightsResult", error.message);
 
         } finally {
-
             setLoading(button, false, originalText);
-
         }
-
     }
 );
 
 
-/* DASHBOARD */
+/* =====================================================
+   V6 BUSINESS DASHBOARD
+===================================================== */
 
 async function loadDashboard() {
-
-    dashboardData =
-        await apiRequest("/api/dashboard");
+    dashboardData = await apiRequest("/api/dashboard");
 
     setText(
         "totalCustomers",
@@ -740,50 +610,39 @@ async function loadDashboard() {
         dashboardData.opportunities || 0
     );
 
+    // Recent activity
     const activity = el("recentActivity");
-
     if (!activity) return;
 
-    const records =
-        dashboardData.recent_activity || [];
+    const records = dashboardData.recent_activity || [];
 
     if (!records.length) {
-
         activity.innerHTML =
             '<p class="empty-state">No recent activity yet.</p>';
-
         return;
     }
 
     activity.innerHTML = records.map(item => `
-
         <div class="activity-item">
-
             <p>${escapeHTML(item.activity)}</p>
 
             <small>
                 ${escapeHTML(item.created_at || "")}
             </small>
-
         </div>
-
     `).join("");
 }
 
 
-/* SETTINGS AND STATUS */
+/* =====================================================
+   SETTINGS AND CONNECTION STATUS
+===================================================== */
 
 async function checkBackend() {
-
     try {
+        const data = await apiRequest("/api/status");
 
-        const data =
-            await apiRequest("/api/status");
-
-        setText(
-            "backendStatus",
-            "CONNECTED"
-        );
+        setText("backendStatus", "CONNECTED");
 
         setText(
             "groqStatus",
@@ -800,47 +659,25 @@ async function checkBackend() {
         );
 
     } catch {
-
-        setText(
-            "backendStatus",
-            "DISCONNECTED"
-        );
-
-        setText(
-            "groqStatus",
-            "UNKNOWN"
-        );
-
-        setText(
-            "hindsightStatus",
-            "UNKNOWN"
-        );
-
+        setText("backendStatus", "DISCONNECTED");
+        setText("groqStatus", "UNKNOWN");
+        setText("hindsightStatus", "UNKNOWN");
     }
 }
 
-
 if (el("apiUrl")) {
-
     el("apiUrl").value = API_URL;
-
 }
-
 
 el("saveSettingsBtn")?.addEventListener(
     "click",
     async () => {
-
-        const value =
-            el("apiUrl").value.trim();
+        const value = el("apiUrl").value.trim();
 
         try {
-
             const parsed = new URL(value);
 
-            if (
-                !["https:", "http:"].includes(parsed.protocol)
-            ) {
+            if (!["https:", "http:"].includes(parsed.protocol)) {
                 throw new Error("Invalid URL");
             }
 
@@ -856,66 +693,56 @@ el("saveSettingsBtn")?.addEventListener(
 
             await checkBackend();
 
-        } catch {
+            el("settingsMessage").textContent =
+                "Settings saved successfully.";
 
+            await refreshAll();
+
+        } catch {
             el("settingsMessage").textContent =
                 "Please enter a valid backend URL.";
-
         }
-
     }
 );
 
 
-/* STARTUP */
+/* =====================================================
+   APPLICATION REFRESH
+===================================================== */
 
 async function refreshAll() {
-
-    await Promise.all([
-
+    const results = await Promise.allSettled([
         loadCustomers(),
-
         loadDeals(),
-
         loadDashboard()
-
     ]);
 
+    results.forEach(result => {
+        if (result.status === "rejected") {
+            console.error(
+                "DEALMIND data loading error:",
+                result.reason
+            );
+        }
+    });
 }
 
 
-async function initialiseApp() {
+/* =====================================================
+   APPLICATION STARTUP
+===================================================== */
 
+async function initialiseApp() {
     showSection("overview");
 
     setText("backendStatus", "CHECKING...");
-
     setText("groqStatus", "CHECKING...");
-
     setText("hindsightStatus", "CHECKING...");
 
-    try {
+    await checkBackend();
 
-        await checkBackend();
-
-        await refreshAll();
-
-    } catch (error) {
-
-        console.error(
-            "DEALMIND startup error:",
-            error
-        );
-
-        showResult(
-            "recentActivity",
-            "Could not load data. Check the backend connection and refresh."
-        );
-
-    }
-
+    await refreshAll();
 }
-
 
 document.addEventListener(
     "DOMContentLoaded",
