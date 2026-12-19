@@ -1,0 +1,67 @@
+/* DEALMIND V2 - Premium UI */
+
+:root {
+    --bg: #080b14;
+    --panel: #101727;
+    --border: #202b40;
+    --blue: #55d6ff;
+    --text: #ffffff;
+    --muted: #8998b0;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', sans-serif;
+}
+
+button {
+    transition: 0.3s ease;
+}
+
+.card, .section {
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    border-color: var(--blue);
+}
+
+input:focus, textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 12px #55d6ff22;
+}
+
+button:hover {
+    box-shadow: 0 0 20px #159bd055;
+    transform: translateY(-2px);
+}
+
+.nav-item {
+    transition: all 0.25s ease;
+}
+
+.nav-item:hover {
+    transform: translateX(4px);
+}
+
+::selection {
+    background: var(--blue);
+    color: #080b14;
+}
+
+@media(max-width: 768px) {
+    .topbar h1 {
+        font-size: 22px;
+    }
+
+    .welcome h2 {
+        font-size: 22px;
+    }
+}
