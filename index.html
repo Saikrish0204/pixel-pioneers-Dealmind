@@ -1,134 +1,402 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080e1b">
+
     <title>DEALMIND | AI Deal Intelligence</title>
-<link rel="stylesheet" href="style.css">
-            
+
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
 <div class="layout">
 
-    <aside class="sidebar">
-
-        <div class="logo">DEALMIND.</div>
-        <div class="tagline">AI DEAL INTELLIGENCE PLATFORM</div>
-
-        <div class="nav-title">Workspace</div>
-
-        <div class="nav-item active">◈ Overview</div>
-        <div class="nav-item">◎ Deal Intelligence</div>
-        <div class="nav-item">◉ Customer Memory</div>
-        <div class="nav-item">▣ Meeting Assistant</div>
-        <div class="nav-item">✧ AI Insights</div>
-
-        <div class="nav-title">System</div>
-
-        <div class="nav-item">⚙ Settings</div>
-
-    </aside>
-
-
-    <main class="main">
-
-        <div class="topbar">
-            <h1>Overview</h1>
-            <div class="status">● SYSTEM ONLINE</div>
+    <!-- HEADER -->
+    <header class="header">
+        <div class="brand">
+            <h1>DEALMIND<span>.</span></h1>
+            <p>AI DEAL INTELLIGENCE PLATFORM</p>
         </div>
 
-
-        <div class="welcome">
-
-            <h2>Your Deals Remember Everything.</h2>
-
-            <p>
-                Welcome to DEALMIND V2. Your intelligent AI sales
-                assistant remembers customer interactions, analyses
-                deal history and generates actionable business insights.
-            </p>
-
+        <div class="system-status">
+            <span class="status-dot"></span>
+            SYSTEM ONLINE
         </div>
+    </header>
 
+    <!-- NAVIGATION -->
+    <nav class="navigation" aria-label="Main navigation">
+        <button class="nav-item active" data-section="overview">◇ Overview</button>
+        <button class="nav-item" data-section="deals">◎ Deal Intelligence</button>
+        <button class="nav-item" data-section="customers">◎ Customer Memory</button>
+        <button class="nav-item" data-section="meetings">▣ Meeting Assistant</button>
+        <button class="nav-item" data-section="insights">✧ AI Insights</button>
+        <button class="nav-item" data-section="settings">⚙ Settings</button>
+    </nav>
 
-        <div class="stats">
+    <main class="main-content">
 
-            <div class="card">
-                <p>Total Deals</p>
-                <h2>00</h2>
+        <!-- 1. OVERVIEW -->
+        <section class="page-section active" id="overview">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">YOUR BUSINESS AT A GLANCE</p>
+                    <h2>Overview</h2>
+                </div>
             </div>
 
-            <div class="card">
-                <p>Customers</p>
-                <h2>00</h2>
+            <div class="hero-card">
+                <p class="eyebrow">WELCOME TO DEALMIND V2</p>
+                <h2>Your Deals Remember Everything.</h2>
+                <p>
+                    Your intelligent AI sales assistant remembers customer
+                    interactions, analyses deal history and helps you make
+                    smarter business decisions.
+                </p>
+                <button class="primary-btn" data-go="deals">
+                    Explore Deal Intelligence →
+                </button>
             </div>
 
-            <div class="card">
-                <p>Saved Memories</p>
-                <h2>00</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <p>Total Deals</p>
+                    <h3 id="totalDeals">00</h3>
+                </div>
+
+                <div class="stat-card">
+                    <p>Customers</p>
+                    <h3 id="totalCustomers">00</h3>
+                </div>
+
+                <div class="stat-card">
+                    <p>Saved Memories</p>
+                    <h3 id="totalMemories">00</h3>
+                </div>
+
+                <div class="stat-card">
+                    <p>AI Insights</p>
+                    <h3 id="totalInsights">00</h3>
+                </div>
             </div>
 
-            <div class="card">
-                <p>AI Insights</p>
-                <h2>00</h2>
+            <div class="content-card">
+                <h3>Recent Activity</h3>
+                <div id="recentActivity">
+                    <p class="empty-state">Your recent activity will appear here.</p>
+                </div>
             </div>
 
-        </div>
+        </section>
 
 
-        <div class="section">
+        <!-- 2. DEAL INTELLIGENCE -->
+        <section class="page-section" id="deals">
 
-            <h2>✧ AI Deal Intelligence</h2>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">SMART SALES MANAGEMENT</p>
+                    <h2>Deal Intelligence</h2>
+                    <p>Analyse opportunities and understand deal performance.</p>
+                </div>
+            </div>
 
-            <input
-                type="text"
-                id="customer"
-                placeholder="Enter customer name"
-            >
+            <div class="content-card">
+                <h3>Create New Deal</h3>
 
-            <input
-                type="text"
-                id="company"
-                placeholder="Enter company name"
-            >
+                <form id="dealForm">
 
-            <textarea
-                id="details"
-                rows="4"
-                placeholder="Enter customer requirements, deal history or meeting details..."
-            ></textarea>
+                    <label for="dealCustomer">Customer Name</label>
+                    <input id="dealCustomer" type="text"
+                           placeholder="Enter customer name" required>
 
-            <button onclick="analyzeDeal()">
-                Analyse Deal →
-            </button>
+                    <label for="dealTitle">Deal Title</label>
+                    <input id="dealTitle" type="text"
+                           placeholder="Enter deal title" required>
 
-            <div id="result"></div>
+                    <label for="dealBudget">Customer Budget (₹)</label>
+                    <input id="dealBudget" type="number"
+                           min="0" placeholder="Enter budget">
 
-        </div>
+                    <label for="dealPrice">Quoted Price (₹)</label>
+                    <input id="dealPrice" type="number"
+                           min="0" placeholder="Enter quoted price" required>
+
+                    <label for="dealRequirements">Customer Requirements</label>
+                    <textarea id="dealRequirements"
+                              placeholder="Describe customer requirements..."
+                              rows="4"></textarea>
+
+                    <button class="primary-btn" type="submit">
+                        Analyse Deal
+                    </button>
+
+                </form>
+            </div>
+
+            <div class="content-card">
+                <h3>Deal Analysis</h3>
+                <div id="dealAnalysis">
+                    <p class="empty-state">
+                        Your deal analysis will appear here.
+                    </p>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h3>Deal Pipeline</h3>
+                <div id="dealList">
+                    <p class="empty-state">No deals available yet.</p>
+                </div>
+            </div>
+
+        </section>
 
 
-        <div class="section">
+        <!-- 3. CUSTOMER MEMORY -->
+        <section class="page-section" id="customers">
 
-            <h2>◉ Memory Intelligence</h2>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">CUSTOMER RELATIONSHIP INTELLIGENCE</p>
+                    <h2>Customer Memory</h2>
+                    <p>Keep customer history and important information organised.</p>
+                </div>
+            </div>
 
-            <p style="color:#8998b0;line-height:1.8">
-                DEALMIND's memory engine will store customer
-                conversations, recall previous commitments and
-                retrieve important deal information.
-            </p>
+            <div class="content-card">
+                <h3>Add Customer</h3>
 
-        </div>
+                <form id="customerForm">
+
+                    <label for="customerName">Customer Name</label>
+                    <input id="customerName" type="text"
+                           placeholder="Customer name" required>
+
+                    <label for="customerEmail">Email Address</label>
+                    <input id="customerEmail" type="email"
+                           placeholder="Customer email">
+
+                    <label for="customerCompany">Company</label>
+                    <input id="customerCompany" type="text"
+                           placeholder="Company name">
+
+                    <label for="customerNotes">Customer Notes</label>
+                    <textarea id="customerNotes"
+                              placeholder="Preferences, requirements and notes..."
+                              rows="4"></textarea>
+
+                    <button class="primary-btn" type="submit">
+                        Save Customer
+                    </button>
+
+                </form>
+            </div>
+
+            <div class="content-card">
+                <h3>Customer Directory</h3>
+                <input type="search" id="customerSearch"
+                       placeholder="Search customers...">
+
+                <div id="customerList">
+                    <p class="empty-state">No customers added yet.</p>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h3>Customer Memory Search</h3>
+
+                <form id="memorySearchForm">
+                    <input id="memoryQuery" type="text"
+                           placeholder="Search customer history...">
+
+                    <button class="primary-btn" type="submit">
+                        Recall Memory
+                    </button>
+                </form>
+
+                <div id="memoryResults">
+                    <p class="empty-state">
+                        Recalled customer memories will appear here.
+                    </p>
+                </div>
+            </div>
+
+        </section>
 
 
-        <div class="footer">
-            DEALMIND V2 | Intelligent Deal Management System
-        </div>
+        <!-- 4. MEETING ASSISTANT -->
+        <section class="page-section" id="meetings">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">PREPARE SMARTER</p>
+                    <h2>Meeting Assistant</h2>
+                    <p>Prepare for customer meetings using previous interactions.</p>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h3>Generate Meeting Brief</h3>
+
+                <form id="meetingForm">
+
+                    <label for="meetingCustomer">Customer Name</label>
+                    <input id="meetingCustomer" type="text"
+                           placeholder="Enter customer name" required>
+
+                    <label for="meetingPurpose">Meeting Purpose</label>
+                    <textarea id="meetingPurpose"
+                              placeholder="What is this meeting about?"
+                              rows="4" required></textarea>
+
+                    <button class="primary-btn" type="submit">
+                        Generate Meeting Brief
+                    </button>
+
+                </form>
+            </div>
+
+            <div class="content-card">
+                <h3>Meeting Preparation</h3>
+                <div id="meetingResult">
+                    <p class="empty-state">
+                        Your personalised meeting brief will appear here.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- 5. AI INSIGHTS -->
+        <section class="page-section" id="insights">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">INTELLIGENCE THAT CREATES VALUE</p>
+                    <h2>AI Insights</h2>
+                    <p>Discover patterns and opportunities across your sales activity.</p>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <p>Deal Risks</p>
+                    <h3 id="riskCount">00</h3>
+                </div>
+
+                <div class="stat-card">
+                    <p>Opportunities</p>
+                    <h3 id="opportunityCount">00</h3>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h3>Business Intelligence</h3>
+
+                <button class="primary-btn" id="generateInsightsBtn">
+                    Generate AI Insights
+                </button>
+
+                <div id="insightsResult">
+                    <p class="empty-state">
+                        AI-generated business insights will appear here.
+                    </p>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h3>Recommended Actions</h3>
+                <div id="recommendations">
+                    <p class="empty-state">
+                        Recommendations will appear here.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- 6. SETTINGS -->
+        <section class="page-section" id="settings">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">CONFIGURATION AND CONTROL</p>
+                    <h2>Settings</h2>
+                    <p>Manage application preferences and integrations.</p>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h3>Application Information</h3>
+                <p>DEALMIND V2</p>
+                <p>AI Deal Intelligence Platform</p>
+                <p>Version: 2.0</p>
+            </div>
+
+            <div class="content-card">
+                <h3>System Connections</h3>
+
+                <div class="setting-row">
+                    <span>Website Interface</span>
+                    <span class="connection-status">ACTIVE</span>
+                </div>
+
+                <div class="setting-row">
+                    <span>Python Backend</span>
+                    <span id="backendStatus">NOT CONNECTED</span>
+                </div>
+
+                <div class="setting-row">
+                    <span>Groq AI</span>
+                    <span id="groqStatus">NOT CONNECTED</span>
+                </div>
+
+                <div class="setting-row">
+                    <span>Hindsight Memory</span>
+                    <span id="hindsightStatus">NOT CONNECTED</span>
+                </div>
+
+                <p class="small-note">
+                    Backend integrations will be configured in a later step.
+                </p>
+            </div>
+
+            <div class="content-card">
+                <h3>Application Preferences</h3>
+
+                <label for="apiUrl">Backend API URL</label>
+                <input id="apiUrl" type="url"
+                       placeholder="https://your-backend-url">
+
+                <button class="primary-btn" id="saveSettingsBtn">
+                    Save Preferences
+                </button>
+
+                <p id="settingsMessage" aria-live="polite"></p>
+            </div>
+
+        </section>
 
     </main>
 
+    <!-- FOOTER -->
+    <footer class="footer">
+        <h3>DEALMIND<span>.</span></h3>
+        <p>Remember Every Deal. Understand Every Customer.</p>
+        <p>AI Deal Intelligence Platform · Version 2.0</p>
+    </footer>
+
 </div>
+
 <script src="script.js"></script>
+
 </body>
 </html>
