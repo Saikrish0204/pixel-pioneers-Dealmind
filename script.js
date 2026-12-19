@@ -1,37 +1,25 @@
+/* =====================================================
+   DEALMIND V2-V6 FRONTEND
+===================================================== */
 
-const API_URL = "https://dealmind-api-6nll.onrender.com";
+const DEFAULT_API_URL =
+    "https://dealmind-api-6nll.onrender.com";
 
-// ---------- NAVIGATION ----------
-document.querySelectorAll(".nav-item").forEach(button => {
-    button.addEventListener("click", () => {
-        const section = button.dataset.section;
+let API_URL =
+    localStorage.getItem("dealmind_api_url") ||
+    DEFAULT_API_URL;
 
-        document.querySelectorAll(".nav-item").forEach(item =>
-            item.classList.remove("active")
-        );
+let customers = [];
+let deals = [];
+let dashboardData = {};
 
-        document.querySelectorAll(".section").forEach(item =>
-            item.classList.remove("active")
-        );
 
-        button.classList.add("active");
+/* HELPERS */
 
-        const target = document.getElementById(section);
-        if (target) target.classList.add("active");
-    });
-});
+function el(id) {
+    return document.getElementById(id);
+}
 
-document.querySelectorAll("[data-go]").forEach(button => {
-    button.addEventListener("click", () => {
-        const section = button.dataset.go;
-        const navButton = document.querySelector(
-            `.nav-item[data-section="${section}"]`
-        );
-        if (navButton) navButton.click();
-    });
-});
-
-// ---------- HELPERS ----------
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;",
@@ -42,286 +30,894 @@ function escapeHTML(value) {
     })[char]);
 }
 
-function showMessage(elementId, message) {
-    const element = document.getElementById(elementId);
-    if (element) element.textContent = message;
+async function apiRequest(path, options = {}) {
+
+    const response = await fetch(
+        `${API_URL}${path}`,
+        {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        }
+    );
+
+    let data = {};
+
+    try {
+        data = await response.json();
+    } catch {
+        data = {};
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data.detail ||
+            `Request failed (${response.status})`
+        );
+    }
+
+    return data;
 }
 
-// ---------- BACKEND STATUS ----------
-async function checkBackend() {
-    try {
-        const response = await fetch(`${API_URL}/api/status`);
-        if (!response.ok) throw new Error("Backend unavailable");
+function setText(id, value) {
+    const node = el(id);
 
-        const data = await response.json();
-
-        showMessage("backendStatus", "Connected");
-        showMessage("groqStatus", data.groq_configured ? "Configured" : "Not configured");
-        showMessage("hindsightStatus", data.hindsight_configured ? "Configured" : "Not configured");
-    } catch (error) {
-        showMessage("backendStatus", "Disconnected");
-        showMessage("groqStatus", "Unknown");
-        showMessage("hindsightStatus", "Unknown");
+    if (node) {
+        node.textContent = value;
     }
 }
 
-// ---------- CUSTOMERS ----------
-let customers = [];
+function showResult(id, text) {
+    const node = el(id);
+
+    if (node) {
+        node.textContent = text;
+    }
+}
+
+function setLoading(button, loading, originalText) {
+
+    if (!button) return;
+
+    button.disabled = loading;
+
+    button.textContent = loading
+        ? "Please wait..."
+        : originalText;
+}
+
+
+/* NAVIGATION */
+
+function showSection(sectionId) {
+
+    document.querySelectorAll(".page-section")
+        .forEach(section => {
+
+            section.classList.toggle(
+                "active",
+                section.id === sectionId
+            );
+
+        });
+
+    document.querySelectorAll(".nav-item")
+        .forEach(button => {
+
+            button.classList.toggle(
+                "active",
+                button.dataset.section === sectionId
+            );
+
+        });
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+document.querySelectorAll(".nav-item")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            showSection(button.dataset.section);
+
+        });
+
+    });
+
+document.querySelectorAll("[data-go]")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            showSection(button.dataset.go);
+
+        });
+
+    });
+
+
+/* CUSTOMER DIRECTORY */
 
 async function loadCustomers() {
-    const list = document.getElementById("customerList");
-    if (!list) return;
 
-    try {
-        const response = await fetch(`${API_URL}/api/customers`);
-        if (!response.ok) throw new Error("Could not load customers");
+    customers = await apiRequest("/api/customers");
 
-        customers = await response.json();
-        displayCustomers(customers);
-        updateDashboard();
-    } catch (error) {
-        list.innerHTML = "<p>Unable to load customers. Check your backend.</p>";
-    }
+    renderCustomers();
+
+    setText(
+        "totalCustomers",
+        String(customers.length).padStart(2, "0")
+    );
 }
 
-function displayCustomers(data) {
-    const list = document.getElementById("customerList");
-    if (!list) return;
+function renderCustomers() {
 
-    if (!data.length) {
-        list.innerHTML = "<p>No customers added yet.</p>";
+    const container = el("customerList");
+
+    if (!container) return;
+
+    const query = (
+        el("customerSearch")?.value || ""
+    ).toLowerCase();
+
+    const filtered = customers.filter(customer => {
+
+        const text = [
+            customer.name,
+            customer.company,
+            customer.email,
+            customer.notes
+        ].join(" ").toLowerCase();
+
+        return text.includes(query);
+
+    });
+
+    if (!filtered.length) {
+
+        container.innerHTML =
+            '<p class="empty-state">No matching customers found.</p>';
+
         return;
     }
 
-    list.innerHTML = data.map(customer => `
-        <div class="customer-card">
+    container.innerHTML = filtered.map(customer => `
+
+        <div class="customer-item content-card">
+
             <h3>${escapeHTML(customer.name)}</h3>
-            <p>${escapeHTML(customer.company || "No company")}</p>
-            <p>${escapeHTML(customer.email || "No email")}</p>
-            <p>${escapeHTML(customer.notes || "No notes")}</p>
-            <small>Customer ID: ${customer.id}</small>
+
+            <p>
+                Company:
+                ${escapeHTML(customer.company || "Not provided")}
+            </p>
+
+            <p>
+                Email:
+                ${escapeHTML(customer.email || "Not provided")}
+            </p>
+
+            <p>
+                Budget:
+                ₹${Number(customer.budget || 0).toLocaleString("en-IN")}
+            </p>
+
+            <p>
+                Notes:
+                ${escapeHTML(customer.notes || "No notes")}
+            </p>
+
+            <button
+                class="primary-btn"
+                type="button"
+                data-customer-name="${escapeHTML(customer.name)}">
+
+                Search Customer Memory
+
+            </button>
+
         </div>
+
     `).join("");
 }
 
-const customerForm = document.getElementById("customerForm");
 
-if (customerForm) {
-    customerForm.addEventListener("submit", async event => {
+el("customerForm")?.addEventListener(
+    "submit",
+    async event => {
+
         event.preventDefault();
+
+        const button = event.submitter;
+
+        const originalText =
+            button?.textContent || "Save Customer";
+
+        setLoading(button, true, originalText);
 
         const customer = {
-            name: document.getElementById("customerName").value.trim(),
-            email: document.getElementById("customerEmail").value.trim(),
-            company: document.getElementById("customerCompany").value.trim(),
-            notes: document.getElementById("customerNotes").value.trim()
+
+            name: el("customerName").value.trim(),
+
+            email: el("customerEmail").value.trim(),
+
+            company: el("customerCompany").value.trim(),
+
+            notes: el("customerNotes").value.trim()
+
         };
 
-        if (!customer.name) {
-            alert("Please enter the customer name.");
-            return;
+        try {
+
+            await apiRequest(
+                "/api/customers",
+                {
+                    method: "POST",
+                    body: JSON.stringify(customer)
+                }
+            );
+
+            event.target.reset();
+
+            await refreshAll();
+
+            alert("Customer saved successfully.");
+
+        } catch (error) {
+
+            alert(error.message);
+
+        } finally {
+
+            setLoading(button, false, originalText);
+
         }
+
+    }
+);
+
+
+el("customerSearch")?.addEventListener(
+    "input",
+    renderCustomers
+);
+
+
+el("customerList")?.addEventListener(
+    "click",
+    event => {
+
+        const button =
+            event.target.closest("[data-customer-name]");
+
+        if (!button) return;
+
+        el("memoryQuery").value =
+            button.dataset.customerName;
+
+        showSection("customers");
+
+        searchMemories();
+
+    }
+);
+
+
+/* DEAL INTELLIGENCE */
+
+async function loadDeals() {
+
+    deals = await apiRequest("/api/deals");
+
+    renderDeals();
+
+    setText(
+        "totalDeals",
+        String(deals.length).padStart(2, "0")
+    );
+}
+
+
+function renderDeals() {
+
+    const container = el("dealList");
+
+    if (!container) return;
+
+    if (!deals.length) {
+
+        container.innerHTML =
+            '<p class="empty-state">No deals available yet.</p>';
+
+        return;
+    }
+
+    container.innerHTML = deals.map(deal => `
+
+        <div class="content-card">
+
+            <h3>${escapeHTML(deal.product)}</h3>
+
+            <p>
+                Customer:
+                ${escapeHTML(deal.customer_name || "Unknown")}
+            </p>
+
+            <p>
+                Quoted Price:
+                ₹${Number(deal.quoted_price || 0).toLocaleString("en-IN")}
+            </p>
+
+            <p>
+                Status:
+                ${escapeHTML(deal.status || "Open")}
+            </p>
+
+            <small>Deal #${deal.deal_id}</small>
+
+        </div>
+
+    `).join("");
+}
+
+
+el("dealForm")?.addEventListener(
+    "submit",
+    async event => {
+
+        event.preventDefault();
+
+        const button = event.submitter;
+
+        const originalText =
+            button?.textContent || "Analyse Deal";
+
+        setLoading(button, true, originalText);
+
+        const deal = {
+
+            customer_name:
+                el("dealCustomer").value.trim(),
+
+            title:
+                el("dealTitle").value.trim(),
+
+            budget:
+                Number(el("dealBudget").value || 0),
+
+            quoted_price:
+                Number(el("dealPrice").value),
+
+            requirements:
+                el("dealRequirements").value.trim()
+
+        };
 
         try {
-            const response = await fetch(`${API_URL}/api/customers`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(customer)
-            });
 
-            if (!response.ok) throw new Error("Customer could not be saved");
+            const result = await apiRequest(
+                "/api/deals/analyze",
+                {
+                    method: "POST",
+                    body: JSON.stringify(deal)
+                }
+            );
 
-            customerForm.reset();
-            await loadCustomers();
-            alert("Customer saved successfully!");
+            el("dealAnalysis").innerHTML = `
+
+                <div class="content-card">
+
+                    <h3>DEALMIND AI Analysis</h3>
+
+                    <p>
+                        <strong>Deal ID:</strong>
+                        ${result.deal_id}
+                    </p>
+
+                    <div class="ai-response">
+                        ${escapeHTML(result.analysis).replace(/\n/g, "<br>")}
+                    </div>
+
+                    <small>
+                        Customer memory saved:
+                        ${result.memory_saved ? "Yes" : "Not available"}
+                    </small>
+
+                </div>
+
+            `;
+
+            event.target.reset();
+
+            await refreshAll();
+
         } catch (error) {
-            alert("Unable to save customer. Please check the backend.");
+
+            showResult("dealAnalysis", error.message);
+
+        } finally {
+
+            setLoading(button, false, originalText);
+
         }
-    });
-}
 
-// Customer search
-const customerSearch = document.getElementById("customerSearch");
+    }
+);
 
-if (customerSearch) {
-    customerSearch.addEventListener("input", () => {
-        const query = customerSearch.value.toLowerCase();
 
-        const filtered = customers.filter(customer =>
-            [customer.name, customer.company, customer.email, customer.notes]
-                .some(value => String(value || "").toLowerCase().includes(query))
+/* CUSTOMER MEMORY SEARCH */
+
+async function searchMemories() {
+
+    const query =
+        el("memoryQuery")?.value.trim();
+
+    if (!query) {
+
+        showResult(
+            "memoryResults",
+            "Enter a search term."
         );
 
-        displayCustomers(filtered);
-    });
-}
-
-// ---------- DASHBOARD ----------
-function updateDashboard() {
-    const totalCustomers = document.getElementById("totalCustomers");
-    if (totalCustomers) totalCustomers.textContent = customers.length;
-
-    const totalDeals = document.getElementById("totalDeals");
-    if (totalDeals && !totalDeals.dataset.connected) {
-        totalDeals.textContent = "0";
+        return;
     }
 
-    const totalMemories = document.getElementById("totalMemories");
-    if (totalMemories && !totalMemories.dataset.connected) {
-        totalMemories.textContent = "0";
-    }
+    showResult(
+        "memoryResults",
+        "Searching customer memories..."
+    );
 
-    const totalInsights = document.getElementById("totalInsights");
-    if (totalInsights && !totalInsights.dataset.connected) {
-        totalInsights.textContent = "0";
-    }
+    try {
 
-    const activity = document.getElementById("recentActivity");
-    if (activity && customers.length) {
-        activity.innerHTML = `<p>${customers.length} customer profile(s) available.</p>`;
-    }
-}
+        const data = await apiRequest(
+            "/api/memories/search",
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    query: query
+                })
+            }
+        );
 
-// ---------- DEAL INTELLIGENCE ----------
-const dealForm = document.getElementById("dealForm");
+        if (!data.results.length) {
 
-if (dealForm) {
-    dealForm.addEventListener("submit", event => {
-        event.preventDefault();
+            showResult(
+                "memoryResults",
+                "No matching memories found."
+            );
 
-        const customer = document.getElementById("dealCustomer").value;
-        const title = document.getElementById("dealTitle").value;
-        const budget = Number(document.getElementById("dealBudget").value);
-        const price = Number(document.getElementById("dealPrice").value);
-        const requirements = document.getElementById("dealRequirements").value;
-
-        const result = document.getElementById("dealAnalysis");
-        if (!result) return;
-
-        if (!title || budget <= 0 || price < 0) {
-            result.textContent = "Enter valid deal information.";
             return;
         }
 
-        const difference = budget - price;
+        el("memoryResults").innerHTML =
+            data.results.map(item => `
 
-        result.innerHTML = `
-            <h3>Deal Overview</h3>
-            <p><strong>Deal:</strong> ${escapeHTML(title)}</p>
-            <p><strong>Customer:</strong> ${escapeHTML(customer || "Not specified")}</p>
-            <p><strong>Budget:</strong> ₹${budget.toLocaleString("en-IN")}</p>
-            <p><strong>Proposed Price:</strong> ₹${price.toLocaleString("en-IN")}</p>
-            <p><strong>Budget Difference:</strong> ₹${difference.toLocaleString("en-IN")}</p>
-            <p><strong>Requirements:</strong> ${escapeHTML(requirements || "None provided")}</p>
-            <p>${difference >= 0 ? "The proposed price is within the entered budget." : "The proposed price exceeds the entered budget."}</p>
-            <small>Basic demo analysis — AI deal analysis will be connected later.</small>
-        `;
+                <div class="content-card">
 
-        const dealList = document.getElementById("dealList");
-        if (dealList) {
-            const item = document.createElement("div");
-            item.className = "deal-card";
-            item.textContent = `${title} — ₹${price.toLocaleString("en-IN")}`;
-            dealList.prepend(item);
-        }
-    });
+                    <h3>
+                        ${escapeHTML(item.customer_name)}
+                    </h3>
+
+                    <p>
+                        ${escapeHTML(item.text)}
+                    </p>
+
+                    <small>
+                        ${escapeHTML(item.source || "Saved memory")}
+                    </small>
+
+                    ${item.date
+                        ? `<br><small>${escapeHTML(item.date)}</small>`
+                        : ""
+                    }
+
+                </div>
+
+            `).join("");
+
+    } catch (error) {
+
+        showResult(
+            "memoryResults",
+            error.message
+        );
+
+    }
 }
 
-// ---------- CUSTOMER MEMORY SEARCH ----------
-const memorySearchForm = document.getElementById("memorySearchForm");
 
-if (memorySearchForm) {
-    memorySearchForm.addEventListener("submit", event => {
+el("memorySearchForm")?.addEventListener(
+    "submit",
+    event => {
+
         event.preventDefault();
 
-        const query = document.getElementById("memoryQuery").value.trim();
-        const results = document.getElementById("memoryResults");
+        searchMemories();
 
-        if (results) {
-            results.textContent = query
-                ? "Memory search interface is ready. Connect the Hindsight API to retrieve real customer memories."
-                : "Please enter a search query.";
-        }
-    });
-}
+    }
+);
 
-// ---------- MEETING ASSISTANT ----------
-const meetingForm = document.getElementById("meetingForm");
 
-if (meetingForm) {
-    meetingForm.addEventListener("submit", event => {
+/* MEETING ASSISTANT */
+
+el("meetingForm")?.addEventListener(
+    "submit",
+    async event => {
+
         event.preventDefault();
 
-        const customer = document.getElementById("meetingCustomer").value;
-        const purpose = document.getElementById("meetingPurpose").value;
-        const result = document.getElementById("meetingResult");
+        const button = event.submitter;
 
-        if (result) {
-            result.innerHTML = `
-                <h3>Meeting Preparation</h3>
-                <p><strong>Customer:</strong> ${escapeHTML(customer || "Not specified")}</p>
-                <p><strong>Purpose:</strong> ${escapeHTML(purpose || "Not specified")}</p>
-                <h4>Suggested discussion points</h4>
-                <ul>
-                    <li>Understand the customer's current requirements.</li>
-                    <li>Discuss possible solutions.</li>
-                    <li>Review budget and expectations.</li>
-                    <li>Agree on the next steps.</li>
-                </ul>
-                <small>Demo preparation — AI meeting assistance will be connected later.</small>
+        const originalText =
+            button?.textContent || "Generate Meeting Brief";
+
+        setLoading(button, true, originalText);
+
+        try {
+
+            const data = await apiRequest(
+                "/api/meetings/brief",
+                {
+                    method: "POST",
+
+                    body: JSON.stringify({
+
+                        customer_name:
+                            el("meetingCustomer").value.trim(),
+
+                        purpose:
+                            el("meetingPurpose").value.trim()
+
+                    })
+                }
+            );
+
+            el("meetingResult").innerHTML = `
+
+                <div class="content-card">
+
+                    <h3>Personalised Meeting Brief</h3>
+
+                    <div class="ai-response">
+                        ${escapeHTML(data.brief).replace(/\n/g, "<br>")}
+                    </div>
+
+                </div>
+
             `;
+
+            event.target.reset();
+
+            await loadDashboard();
+
+        } catch (error) {
+
+            showResult(
+                "meetingResult",
+                error.message
+            );
+
+        } finally {
+
+            setLoading(button, false, originalText);
+
         }
-    });
+
+    }
+);
+
+
+/* AI INSIGHTS */
+
+el("generateInsightsBtn")?.addEventListener(
+    "click",
+    async event => {
+
+        const button = event.currentTarget;
+
+        const originalText = button.textContent;
+
+        setLoading(button, true, originalText);
+
+        try {
+
+            const data = await apiRequest(
+                "/api/insights/generate",
+                {
+                    method: "POST",
+                    body: JSON.stringify({})
+                }
+            );
+
+            const metrics = data.metrics || {};
+
+            setText(
+                "riskCount",
+                metrics.risks ?? "0"
+            );
+
+            setText(
+                "opportunityCount",
+                metrics.opportunities ?? "0"
+            );
+
+            el("insightsResult").innerHTML = `
+
+                <div class="content-card">
+
+                    <h3>AI Business Insights</h3>
+
+                    <div class="ai-response">
+                        ${escapeHTML(data.insights).replace(/\n/g, "<br>")}
+                    </div>
+
+                </div>
+
+            `;
+
+            el("recommendations").innerHTML = `
+
+                <div class="content-card">
+
+                    <p>
+                        Insights are generated from stored
+                        customer and deal records.
+                    </p>
+
+                    <p>Customers: ${metrics.customers ?? 0}</p>
+
+                    <p>Deals: ${metrics.deals ?? 0}</p>
+
+                    <p>Open deals: ${metrics.open_deals ?? 0}</p>
+
+                    <p>Won deals: ${metrics.won_deals ?? 0}</p>
+
+                    <p>Lost deals: ${metrics.lost_deals ?? 0}</p>
+
+                </div>
+
+            `;
+
+            await loadDashboard();
+
+        } catch (error) {
+
+            showResult(
+                "insightsResult",
+                error.message
+            );
+
+        } finally {
+
+            setLoading(button, false, originalText);
+
+        }
+
+    }
+);
+
+
+/* DASHBOARD */
+
+async function loadDashboard() {
+
+    dashboardData =
+        await apiRequest("/api/dashboard");
+
+    setText(
+        "totalCustomers",
+        String(dashboardData.customers || 0).padStart(2, "0")
+    );
+
+    setText(
+        "totalDeals",
+        String(dashboardData.deals || 0).padStart(2, "0")
+    );
+
+    setText(
+        "totalMemories",
+        String(dashboardData.memories || 0).padStart(2, "0")
+    );
+
+    setText(
+        "totalInsights",
+        String(dashboardData.insights || 0).padStart(2, "0")
+    );
+
+    setText(
+        "riskCount",
+        dashboardData.risks || 0
+    );
+
+    setText(
+        "opportunityCount",
+        dashboardData.opportunities || 0
+    );
+
+    const activity = el("recentActivity");
+
+    if (!activity) return;
+
+    const records =
+        dashboardData.recent_activity || [];
+
+    if (!records.length) {
+
+        activity.innerHTML =
+            '<p class="empty-state">No recent activity yet.</p>';
+
+        return;
+    }
+
+    activity.innerHTML = records.map(item => `
+
+        <div class="activity-item">
+
+            <p>${escapeHTML(item.activity)}</p>
+
+            <small>
+                ${escapeHTML(item.created_at || "")}
+            </small>
+
+        </div>
+
+    `).join("");
 }
 
-// ---------- AI INSIGHTS ----------
-const insightsButton = document.getElementById("generateInsightsBtn");
 
-if (insightsButton) {
-    insightsButton.addEventListener("click", () => {
-        const output = document.getElementById("insightsResult");
-        const recommendations = document.getElementById("recommendations");
+/* SETTINGS AND STATUS */
 
-        if (output) {
-            output.innerHTML = `
-                <h3>Business Overview</h3>
-                <p>Customer profiles currently available: ${customers.length}</p>
-                <p>More insights will be generated after deal and customer activity data is connected.</p>
-            `;
-        }
+async function checkBackend() {
 
-        if (recommendations) {
-            recommendations.innerHTML = `
-                <ul>
-                    <li>Keep customer profiles updated.</li>
-                    <li>Record customer requirements after meetings.</li>
-                    <li>Track deal budgets and proposed prices.</li>
-                </ul>
-            `;
-        }
+    try {
 
-        showMessage("riskCount", "0");
-        showMessage("opportunityCount", "0");
-    });
+        const data =
+            await apiRequest("/api/status");
+
+        setText(
+            "backendStatus",
+            "CONNECTED"
+        );
+
+        setText(
+            "groqStatus",
+            data.groq_configured
+                ? "CONFIGURED"
+                : "NOT CONFIGURED"
+        );
+
+        setText(
+            "hindsightStatus",
+            data.hindsight_configured
+                ? "CONFIGURED"
+                : "NOT CONFIGURED"
+        );
+
+    } catch {
+
+        setText(
+            "backendStatus",
+            "DISCONNECTED"
+        );
+
+        setText(
+            "groqStatus",
+            "UNKNOWN"
+        );
+
+        setText(
+            "hindsightStatus",
+            "UNKNOWN"
+        );
+
+    }
 }
 
-// ---------- SETTINGS ----------
-const saveSettingsButton = document.getElementById("saveSettingsBtn");
 
-if (saveSettingsButton) {
-    saveSettingsButton.addEventListener("click", () => {
-        const apiInput = document.getElementById("apiUrl");
-        const message = document.getElementById("settingsMessage");
+if (el("apiUrl")) {
 
-        if (apiInput) apiInput.value = API_URL;
-        if (message) {
-            message.textContent = "The API URL is currently managed in script.js.";
-        }
-    });
+    el("apiUrl").value = API_URL;
+
 }
 
-// ---------- STARTUP ----------
-document.addEventListener("DOMContentLoaded", async () => {
-    await checkBackend();
-    await loadCustomers();
-});
+
+el("saveSettingsBtn")?.addEventListener(
+    "click",
+    async () => {
+
+        const value =
+            el("apiUrl").value.trim();
+
+        try {
+
+            const parsed = new URL(value);
+
+            if (
+                !["https:", "http:"].includes(parsed.protocol)
+            ) {
+                throw new Error("Invalid URL");
+            }
+
+            API_URL = value.replace(/\/+$/, "");
+
+            localStorage.setItem(
+                "dealmind_api_url",
+                API_URL
+            );
+
+            el("settingsMessage").textContent =
+                "API URL saved. Checking connection...";
+
+            await checkBackend();
+
+        } catch {
+
+            el("settingsMessage").textContent =
+                "Please enter a valid backend URL.";
+
+        }
+
+    }
+);
+
+
+/* STARTUP */
+
+async function refreshAll() {
+
+    await Promise.all([
+
+        loadCustomers(),
+
+        loadDeals(),
+
+        loadDashboard()
+
+    ]);
+
+}
+
+
+async function initialiseApp() {
+
+    showSection("overview");
+
+    setText("backendStatus", "CHECKING...");
+
+    setText("groqStatus", "CHECKING...");
+
+    setText("hindsightStatus", "CHECKING...");
+
+    try {
+
+        await checkBackend();
+
+        await refreshAll();
+
+    } catch (error) {
+
+        console.error(
+            "DEALMIND startup error:",
+            error
+        );
+
+        showResult(
+            "recentActivity",
+            "Could not load data. Check the backend connection and refresh."
+        );
+
+    }
+
+}
+
+
+document.addEventListener(
+    "DOMContentLoaded",
+    initialiseApp
+);
