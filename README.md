@@ -1,203 +1,160 @@
-# DEALMIND V2
-### AI-Powered Deal Intelligence & Customer Memory Agent
+# DEALMIND V6 — AI Deal Intelligence Platform
 
-<p align="center">
-  <b>Turning customer conversations into actionable business intelligence.</b>
-</p>
+**Remember Every Deal. Understand Every Customer.**
 
----
+DEALMIND is an AI-powered Deal Intelligence and Customer Memory platform designed to help businesses understand customer relationships, analyse sales opportunities, prepare for meetings, and generate actionable business insights.
 
-## Overview
+It combines AI-powered analysis, customer information management, and business intelligence in one platform.
 
-DEALMIND is an AI-powered deal intelligence platform designed to help businesses understand customer interactions, maintain historical context, and make better-informed sales decisions.
+## 🚀 Project Overview
 
-Unlike conventional AI assistants that may lose context between sessions, DEALMIND uses long-term memory to retain relevant customer information and retrieve it when needed.
+Businesses often manage customer information, sales opportunities, and meeting notes across multiple tools. DEALMIND aims to bring these activities together through an intelligent platform.
 
-The project combines Large Language Models (LLMs), persistent memory, and structured data management to support more context-aware business workflows.
+The system helps users:
+- Analyse business deals using AI.
+- Organise customer information.
+- Retrieve relevant customer memories.
+- Prepare personalised meeting briefs.
+- Generate business insights and recommendations.
+- Monitor business performance through a dashboard.
 
-## The Problem
+## ✨ Key Features
 
-Sales teams frequently deal with:
+### 1. Business Overview
+- Centralised business dashboard.
+- Customer and deal statistics.
+- Sales pipeline overview.
+- Recent business activity.
 
-- Repeated customer conversations.
-- Forgotten customer requirements.
-- Lost follow-up commitments.
-- Difficulty tracking objections.
-- Limited context before customer meetings.
-- Time-consuming meeting preparation.
+### 2. AI Deal Intelligence
+- Create and manage business deals.
+- Analyse customer requirements.
+- Evaluate deal opportunities.
+- Generate AI-powered deal recommendations.
 
-Important customer information can become scattered across conversations and records.
+### 3. Customer Memory
+- Maintain customer information.
+- Store important customer notes.
+- Search customer-related information.
+- Support customer relationship management.
 
-## Our Solution
-
-DEALMIND brings customer context and AI intelligence together.
-
-It is designed to:
-
-- Retain important customer interaction details.
-- Retrieve relevant historical information.
-- Analyse deal information.
+### 4. Meeting Assistant
 - Generate customer meeting briefs.
-- Provide structured sales recommendations.
+- Organise meeting objectives.
+- Use available customer context to support preparation.
 
-## Key Features
+### 5. AI Business Insights
+- Analyse business information.
+- Identify potential risks and opportunities.
+- Generate actionable recommendations.
 
-### 1. Long-Term Customer Memory
-Uses Hindsight to retain and retrieve relevant customer information across interactions.
+### 6. System Settings
+- Backend connection configuration.
+- AI service integration status.
+- Application configuration.
 
-### 2. AI-Powered Intelligence
-Uses Groq-powered LLM inference to process information and generate contextual responses.
-
-### 3. Customer Context Retrieval
-Retrieves relevant historical information to support customer-specific workflows.
-
-### 4. Meeting Intelligence
-Generates structured meeting briefs using available customer context.
-
-### 5. Deal Management
-Designed to organise customer and deal information for better sales workflow management.
-
-### 6. Structured Data Storage
-Uses SQLite for persistent application data in the backend implementation.
-
-## Technology Stack
+## 🛠️ Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python | Core application logic |
-| Groq | LLM inference |
-| Hindsight | Long-term AI memory |
-| SQLite | Structured data storage |
-| HTML | Website structure |
-| CSS | Website styling |
-| JavaScript | Website interactions |
-| python-dotenv | Environment configuration |
+| Python | Backend development |
+| FastAPI | REST API |
+| SQLite | Database |
+| Groq | AI-powered analysis |
+| Hindsight | Customer memory integration |
+| HTML5 | Frontend structure |
+| CSS3 | User interface design |
+| JavaScript | Frontend functionality |
+| GitHub Pages | Frontend hosting |
+| Render | Backend hosting |
 
-## System Architecture
+## 🏗️ System Architecture
 
 ```text
-             USER INPUT
-                 |
-                 v
-        DEALMIND APPLICATION
-                 |
-          +------+------+
-          |             |
-          v             v
-     GROQ AI       HINDSIGHT
-    INTELLIGENCE    MEMORY
-          |             |
-          v             v
-     AI ANALYSIS   MEMORY RECALL
-          |             |
-          +------+------+
-                 |
-                 v
-       CONTEXTUAL RESPONSE
-                 |
-                 v
-          USER OUTPUT
+             USER
+               |
+               v
+       DEALMIND WEB APP
+         HTML / CSS / JS
+               |
+               v
+          FASTAPI
+          BACKEND
+               |
+       +-------+-------+
+       |       |       |
+       v       v       v
+    SQLite   Groq   Hindsight
+   Database   AI     Memory
+       |       |       |
+       +-------+-------+
+               |
+               v
+      BUSINESS INTELLIGENCE
 ```
 
-## Project Structure
+## 🌐 Live Application
+
+**Website:**  
+https://saikrish0204.github.io/pixel-pioneers-Dealmind/
+
+**Backend API:**  
+https://dealmind-api-6nll.onrender.com/
+
+**API Status:**  
+https://dealmind-api-6nll.onrender.com/api/status
+
+## 📂 Project Structure
 
 ```text
 pixel-pioneers-Dealmind/
 │
-├── main.py
 ├── index.html
 ├── style.css
 ├── script.js
-│
-├── requirements.txt
-├── .env.example
-├── .gitignore
-│
+├── main.py
+├── api.py
+├── render.yaml
 └── README.md
 ```
 
-## Installation
+*Note: The repository may contain additional supporting files.*
 
-### Prerequisites
+## 🔐 Environment Configuration
 
-- Python 3.10 or later
-- Groq API key
-- Hindsight API credentials
+AI service credentials should be configured through secure backend environment variables.
 
-### Step 1: Clone the repository
+Never commit API keys, passwords, or other confidential credentials to GitHub.
 
-```bash
-git clone https://github.com/Saikrish0204/pixel-pioneers-Dealmind.git
-```
+## 🎯 Project Vision
 
-### Step 2: Enter the project directory
+DEALMIND aims to move beyond traditional customer and sales management by combining business information with AI-powered intelligence.
 
-```bash
-cd pixel-pioneers-Dealmind
-```
+Its long-term vision is to help businesses build stronger customer relationships, make informed decisions, and identify valuable opportunities.
 
-### Step 3: Install dependencies
+## 🔮 Future Scope
 
-```bash
-pip install -r requirements.txt
-```
+- Advanced sales forecasting.
+- Customer relationship analytics.
+- Automated follow-up recommendations.
+- Interactive business intelligence charts.
+- Improved long-term customer memory.
+- Multi-user business workspaces.
+- Advanced reporting and analytics.
 
-### Step 4: Configure environment variables
+## 👨‍💻 Developer
 
-Create a `.env` file using `.env.example` as a reference.
+**Developed by:** Sai Krishna
 
-Add your own API credentials:
+**GitHub:**  
+https://github.com/Saikrish0204
 
-```env
-GROQ_API_KEY=your_groq_api_key
-HINDSIGHT_API_KEY=your_hindsight_api_key
-HINDSIGHT_BASE_URL=your_hindsight_base_url
-HINDSIGHT_BANK_ID=dealmind-customers
-GROQ_MODEL=your_supported_groq_model
-```
+## 📜 License
 
-Never upload your real `.env` file or API keys to GitHub.
-
-### Step 5: Run the application
-
-```bash
-python main.py
-```
-
-**Note:** The backend setup and external API integrations must be configured before running the application. Refer to the source code for the currently implemented workflows.
-
-## Development Roadmap
-
-| Version | Planned Improvements |
-|---|---|
-| V1 | AI-powered customer memory and meeting intelligence |
-| V2 | Improved deal analysis and customer management |
-| V3 | Advanced AI recommendations |
-| V4 | Interactive dashboard and analytics |
-| V5 | Enhanced website and user experience |
-| V6 | Deployment and production improvements |
-
-## Project Vision
-
-Our vision is to develop DEALMIND into an intelligent business assistant that helps sales teams preserve customer knowledge, understand deal progress, and make more informed decisions.
-
-## Security
-
-- API credentials are managed through environment variables.
-- Sensitive configuration files should not be committed.
-- Customer information should be handled responsibly.
-- Production deployments require appropriate access controls.
-
-## Contributors
-
-**Project Developer:** Saikrish0204
-
-**Project:** DEALMIND
-
-**Category:** Artificial Intelligence | Business Intelligence | Agentic AI
+This project is developed for educational, innovation, and demonstration purposes.
 
 ---
 
-<p align="center">
-  <b>DEALMIND — Intelligence That Remembers.</b>
-</p>
+**DEALMIND V6**
+
+*Remember Every Deal. Understand Every Customer. Make Smarter Decisions.*
