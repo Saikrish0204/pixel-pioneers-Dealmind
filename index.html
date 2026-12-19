@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEALMIND | AI Deal Intelligence</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: #080b14;
+            color: #ffffff;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #0d1220;
+            border-right: 1px solid #20283a;
+            padding: 30px 20px;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: 800;
+            color: #55d6ff;
+            margin-bottom: 10px;
+        }
+
+        .tagline {
+            font-size: 11px;
+            color: #8994aa;
+            margin-bottom: 40px;
+        }
+
+        .nav-title {
+            color: #64748b;
+            font-size: 11px;
+            margin: 25px 10px 12px;
+            text-transform: uppercase;
+        }
+
+        .nav-item {
+            padding: 13px;
+            margin: 6px 0;
+            border-radius: 9px;
+            color: #aab6cc;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: #17283d;
+            color: #55d6ff;
+        }
+
+        .main {
+            flex: 1;
+            padding: 35px;
+            overflow-x: hidden;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+        }
+
+        .topbar h1 {
+            font-size: 28px;
+        }
+
+        .status {
+            background: #102d28;
+            color: #4ade80;
+            padding: 9px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .welcome {
+            background: linear-gradient(120deg, #102c46, #17203e);
+            border: 1px solid #234568;
+            border-radius: 18px;
+            padding: 35px;
+            margin-bottom: 30px;
+        }
+
+        .welcome h2 {
+            font-size: 27px;
+            margin-bottom: 12px;
+        }
+
+        .welcome p {
+            color: #a8bad0;
+            line-height: 1.7;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: #101727;
+            border: 1px solid #202b40;
+            border-radius: 14px;
+            padding: 22px;
+        }
+
+        .card p {
+            color: #8998b0;
+            font-size: 13px;
+        }
+
+        .card h2 {
+            margin-top: 15px;
+            font-size: 30px;
+            color: #55d6ff;
+        }
+
+        .section {
+            background: #101727;
+            border: 1px solid #202b40;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .section h2 {
+            margin-bottom: 20px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            background: #080f1c;
+            border: 1px solid #2a3850;
+            border-radius: 8px;
+            color: white;
+            outline: none;
+        }
+
+        input:focus, textarea:focus {
+            border-color: #55d6ff;
+        }
+
+        button {
+            background: #159bd0;
+            color: white;
+            padding: 13px 22px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #087bad;
+        }
+
+        #result {
+            margin-top: 20px;
+            padding: 18px;
+            background: #081c2b;
+            border-radius: 10px;
+            color: #9ee7ff;
+            line-height: 1.7;
+            display: none;
+            white-space: pre-wrap;
+        }
+
+        .footer {
+            color: #63718a;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        @media(max-width: 900px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 600px) {
+            .sidebar {
+                width: 75px;
+                padding: 15px 8px;
+            }
+
+            .logo {
+                font-size: 12px;
+            }
+
+            .tagline, .nav-title {
+                display: none;
+            }
+
+            .nav-item {
+                font-size: 11px;
+                padding: 12px 5px;
+                text-align: center;
+            }
+
+            .main {
+                padding: 18px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">DEALMIND.</div>
+        <div class="tagline">AI DEAL INTELLIGENCE PLATFORM</div>
+
+        <div class="nav-title">Workspace</div>
+
+        <div class="nav-item active">◈ Overview</div>
+        <div class="nav-item">◎ Deal Intelligence</div>
+        <div class="nav-item">◉ Customer Memory</div>
+        <div class="nav-item">▣ Meeting Assistant</div>
+        <div class="nav-item">✧ AI Insights</div>
+
+        <div class="nav-title">System</div>
+
+        <div class="nav-item">⚙ Settings</div>
+
+    </aside>
+
+
+    <main class="main">
+
+        <div class="topbar">
+            <h1>Overview</h1>
+            <div class="status">● SYSTEM ONLINE</div>
+        </div>
+
+
+        <div class="welcome">
+
+            <h2>Your Deals Remember Everything.</h2>
+
+            <p>
+                Welcome to DEALMIND V2. Your intelligent AI sales
+                assistant remembers customer interactions, analyses
+                deal history and generates actionable business insights.
+            </p>
+
+        </div>
+
+
+        <div class="stats">
+
+            <div class="card">
+                <p>Total Deals</p>
+                <h2>00</h2>
+            </div>
+
+            <div class="card">
+                <p>Customers</p>
+                <h2>00</h2>
+            </div>
+
+            <div class="card">
+                <p>Saved Memories</p>
+                <h2>00</h2>
+            </div>
+
+            <div class="card">
+                <p>AI Insights</p>
+                <h2>00</h2>
+            </div>
+
+        </div>
+
+
+        <div class="section">
+
+            <h2>✧ AI Deal Intelligence</h2>
+
+            <input
+                type="text"
+                id="customer"
+                placeholder="Enter customer name"
+            >
+
+            <input
+                type="text"
+                id="company"
+                placeholder="Enter company name"
+            >
+
+            <textarea
+                id="details"
+                rows="4"
+                placeholder="Enter customer requirements, deal history or meeting details..."
+            ></textarea>
+
+            <button onclick="analyzeDeal()">
+                Analyse Deal →
+            </button>
+
+            <div id="result"></div>
+
+        </div>
+
+
+        <div class="section">
+
+            <h2>◉ Memory Intelligence</h2>
+
+            <p style="color:#8998b0;line-height:1.8">
+                DEALMIND's memory engine will store customer
+                conversations, recall previous commitments and
+                retrieve important deal information.
+            </p>
+
+        </div>
+
+
+        <div class="footer">
+            DEALMIND V2 | Intelligent Deal Management System
+        </div>
+
+    </main>
+
+</div>
+
+
+<script>
+
+function analyzeDeal() {
+
+    const customer =
+        document.getElementById("customer").value;
+
+    const company =
+        document.getElementById("company").value;
+
+    const details =
+        document.getElementById("details").value;
+
+    const result =
+        document.getElementById("result");
+
+    if (!customer || !company || !details) {
+
+        alert("Please complete all fields.");
+
+        return;
+    }
+
+    result.style.display = "block";
+
+    result.innerHTML =
+        "Customer: " + customer +
+        "\nCompany: " + company +
+        "\n\nDeal information received!" +
+        "\n\nBackend AI connection is the next development step.";
+
+}
+
+</script>
+
+</body>
+</html>
